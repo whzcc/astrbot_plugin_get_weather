@@ -1,32 +1,67 @@
 {
-    "dashscope_api_key": {
-        "type": "string",
-        "description": "阿里云百炼的 API KEY，需要能够调用语言模型",
-        "hint": "阿里云百炼：https://bailian.console.aliyun.com/#/home",
-        "default": ""
-    },
-    "qweather_api_key": {
-        "type": "string",
-        "description": "和风天气的 API KEY，需要在官网获取一个",
-        "hint": "和风天气控制台：https://console.qweather.com/home?lang=zh",
-        "default": ""
-    },
-    "model_name": {
-        "type": "string",
-        "description": "模型名称",
-        "hint": "使用这个语言模型来从用户输入中提取地区的名字，请在阿里云百炼开通它",
-        "default": "qwen-turbo"
-    },
-    "wake_msg": {
-        "type": "string",
-        "description": "唤醒词，当聊天内容以它开头时插件就会运行",
-        "hint": "可以设置多个，用“&&”分隔开",
-        "default": "天气&&查询天气"
-    },
-    "history_access": {
-        "type": "bool",
-        "description": "是否让 AI 结合上下文判断地区名称",
-        "hint": "未完工，当前无效",
-        "default": false
-    }
+  "qweather_api_host": {
+    "type": "string",
+    "description": "和风天气专属 API Host（必填）",
+    "default": "",
+    "hint": "在和风天气控制台设置中获取，如 xxx.qweatherapi.com"
+  },
+  "auth_mode": {
+    "type": "string",
+    "description": "认证方式：api_key 或 jwt",
+    "default": "api_key",
+    "options": [
+      "api_key",
+      "jwt"
+    ]
+  },
+  "qweather_api_key": {
+    "type": "string",
+    "description": "和风天气 API Key",
+    "default": ""
+  },
+  "jwt_credential_id": {
+    "type": "string",
+    "description": "JWT 凭据 ID (kid)",
+    "default": ""
+  },
+  "jwt_developer_id": {
+    "type": "string",
+    "description": "JWT 开发者 ID (iss)",
+    "default": ""
+  },
+  "jwt_project_id": {
+    "type": "string",
+    "description": "JWT 项目 ID (sub)",
+    "default": ""
+  },
+  "jwt_private_key": {
+    "type": "text",
+    "description": "Ed25519 PEM 私钥（仅 JWT 模式）",
+    "default": ""
+  },
+  "wake_msg": {
+    "type": "string",
+    "description": "消息唤醒前缀，以 && 分隔",
+    "default": "天气&&查询天气"
+  },
+  "use_llm": {
+    "type": "bool",
+    "description": "通过 AstrBot 当前聊天模型提取地名",
+    "default": true
+  },
+  "enable_command": {
+    "type": "bool",
+    "description": "启用 AstrBot 指令入口",
+    "default": true
+  },
+  "enable_llm_tool": {
+    "type": "bool",
+    "description": "启用 AI 工具调用",
+    "default": true
+  },
+  "enable_event_listener": {
+    "type": "bool",
+    "description": "启用普通关键词消息监听",
+    "default": false
+  }
 }

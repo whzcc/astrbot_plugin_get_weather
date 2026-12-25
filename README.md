@@ -1,26 +1,24 @@
-# 基于阿里云百炼和和风天气的查询天气插件
-> [!IMPORTANT]
-> 1. 请注意本插件和 [astrbot_plugin_get_weather_cmd](https://github.com/whzcc/astrbot_plugin_get_weather_cmd) 的不同之处。本插件在检测到聊天消息以特定文本开头后触发，**使用到了 AI 大模型**。
-> 
-> 2. 你需要在配置时填写[阿里云百炼 API KEY](https://bailian.console.aliyun.com/#/home)（需要授权调用 qwen-turbo 或者其他你设置的模型）
-> 
->    以及[和风天气 API KEY](https://console.qweather.com/home?lang=zh)。
+# 天气查询 Weather 2.0
 
-> [!NOTE]
-> 当前天气图标准备不完全，可能会出现不显示的情况。
-通过和风天气 API 和阿里云百炼模型（默认使用 qwen-turbo，可在配置中更改），在检测到聊天消息以特定文本开头（默认为“天气”和“查询天气”，可在配置中更改）时生成一张某地的 12 小时天气预报图。
+统一原消息版和指令版。使用和风天气 GeoAPI v2 和 Weather API v1，适用于 AstrBot 4.30.5（目标版本 4.30.5；其他版本需实测）。
 
-## 实现方式
-检测到聊天消息以某一文本开头（默认为“天气”和“查询天气”，可在配置中更改）时，插件函数被触发。
-图标作者为[星星峡的星星](https://www.iconfont.cn/user/detail?spm=a313x.search_index.0.d214f71f6.5af93a81LJ6prx&uid=353865&nid=zc3yXUmxY95I)和[_bzl](https://www.iconfont.cn/user/detail?spm=a313x.search_index.0.d214f71f6.5af93a81LJ6prx&uid=3937395&nid=8XMWPvgdm6bh)。
+## 配置与迁移
 
-## 两个版本插件的区别
-| 插件名称 | 是否有 llm | 触发方式 | 配置文件 |
-| ----------- | ----------- | ----------- | ----------- |
-| [astrbot_plugin_get_weather_msg](https://github.com/whzcc/astrbot_plugin_get_weather_msg)  | 有 llm，用于提取用户输入的信息 | 聊天的文本以特定字符开头（如“天气 广州的天气怎么样？” | [和风天气 API KEY](https://console.qweather.com/home?lang=zh) |
-| [astrbot_plugin_get_weather_cmd](https://github.com/whzcc/astrbot_plugin_get_weather_cmd)   | 无 llm | 识别指令（“如/天气 广州”） | [和风天气 API KEY](https://console.qweather.com/home?lang=zh)、[阿里云百炼 API KEY](https://bailian.console.aliyun.com/#/home) |
+1. 在和风天气控制台配置专属 API Host（如 xxx.qweatherapi.com），选择 API Key 或 JWT。JWT 使用 Ed25519 PEM 私钥及凭据、开发者、项目 ID；不要在公开日志或 Issue 中分享凭据。
+2. 旧版消息插件的 qweather_api_key、wake_msg 可继续使用；新增 Host 必填。自然语言提取默认使用 AstrBot 当前聊天模型，不再单独配置百炼 Key；不需要模型时关闭 use_llm。
+3. 旧指令版用户请先停用/卸载旧插件，然后安装本仓库，复制天气 API 配置。不要同时启用两个版本。
+4. 本仓库保留历史市场 ID `whzc/astrbot_plugi_get_weather_msg`（拼写为历史身份），以避免旧市场条目变成重复插件。
 
-## 计划
-- [ ] 使用异步请求
-- [ ] 让它能够读历史记录从而知道城市名称
-- [ ] 完善天气图标，现在遇到不认识的天气名称会自动fallback，从这一点上看这还远远不是一个完整的插件（和风天气的天气名竟然是按照当地语言写的？？！）
+## 使用
+
+- `/天气 广州`：12 小时图。
+- `/天气 广州 72小时`：支持 12、24、48、72、168 小时；长预报抽样显示。
+- `查询天气 广州的天气怎么样`：启用消息识别及模型后提取地点和时长。
+- AI 工具：通过 AstrBot 的 LLM Tools 自动提供天气查询；默认启用。
+- 普通消息监听默认关闭，可在插件配置打开。命令与 AI 工具分别默认启用，三者可独立关闭。地名模糊时请提供省市区。
+
+数据来源：[和风天气](https://dev.qweather.com/)。图标原作者见 Git 历史。新渲染不依赖本地临时图片，不会保存用户位置或聊天历史，不在日志输出密钥/用户输入。暂不读取历史上下文。
+
+## 开发验证
+
+`python -m unittest discover -s tests -v`。真实天气凭据、各平台消息发送需要部署后验证。

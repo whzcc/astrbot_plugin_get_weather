@@ -1,6 +1,9 @@
-name: astrbot_plugi_get_weather_msg # 这是你的插件的唯一识别名。
-desc: 集成了 AI 功能。通过和风天气 API 和阿里云百炼，在检测到聊天消息中出现特定文本时生成一张某地的12小时天气预报图 # 插件简短描述
-help: 见Github页 # 插件的帮助信息
-version: v1.2.0 # 插件版本号。格式：v1.1.1 或者 v1.1
-author: whzc # 作者
-repo: https://github.com/whzcc/astrbot_plugin_get_weather_msg # 插件的仓库地址
+name: astrbot_plugi_get_weather_msg
+author: whzc
+display_name: 天气查询 Weather
+desc: 和风天气逐小时预报，支持指令及自然语言触发、AstrBot 模型提取地名与图片预报。
+version: "2.0.0"
+repo: https://github.com/whzcc/astrbot_plugin_get_weather_msg
+astrbot_version: ">=4.30.5,<5"
+category: utility
+tags: [天气, weather, 预报]
