@@ -49,3 +49,23 @@ class FrameworkTest(IsolatedAsyncioTestCase):
         self.assertFalse(m.CommandEnabled().filter(event, {}))
         plugin.settings["enable_llm_tool"] = False
         self.assertIn("关闭", await plugin.weather_tool(Event("天气"), "广州"))
+
+    async def test_tool_success_and_same_event_dedup(self):
+        import httpx
+        plugin = m.Weather(None, {"qweather_api_host":"qa.qweatherapi.com","qweather_api_key":"qa-only"})
+        await plugin.client.aclose()
+        calls=[]
+        def fixture(req):
+            calls.append(req)
+            if req.url.path.startswith("/geo/"):
+                return httpx.Response(200,json={"location":[{"name":"广州","lat":"23.12","lon":"113.26"}]})
+            return httpx.Response(200,json={"hours":[{"forecastTime":"2026-12-26T10:00+08:00","temperature":{"value":20,"unit":"°C"},"condition":{"text":"晴"},"precipitation":{"probability":0.1}}]})
+        plugin.client=httpx.AsyncClient(transport=httpx.MockTransport(fixture))
+        self.addAsyncCleanup(plugin.terminate)
+        event=Event("广州天气")
+        result=await plugin.weather_tool(event,"广州",12)
+        self.assertIn("20.0°C",result)
+        self.assertEqual(result,await plugin.weather_tool(event,"广州",12))
+        self.assertEqual(len(calls),2)
+        self.assertEqual(event.send.await_count,1)
+        self.assertIn("参数无效",await plugin.weather_tool(event,"广州",True))
