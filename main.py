@@ -7,8 +7,11 @@ import httpx
 from astrbot.api.event import AstrMessageEvent, MessageChain, filter
 from astrbot.api.message_components import Image, Plain
 from astrbot.api.star import Context, Star
+from astrbot.api.util import get_astrbot_plugin_data_path
+from astrbot.api.web import request, json_response, error_response
 from astrbot.core.star.filter.command import GreedyStr
 
+from .credentials import CredentialWizard
 from .weather import QWeather, WeatherError, parse_query, render_forecast
 
 CLAIM = "whzc.weather.handled"
@@ -36,6 +39,56 @@ class Weather(Star):
         self.client = httpx.AsyncClient(timeout=httpx.Timeout(15, connect=5), follow_redirects=False)
         self.semaphore = asyncio.Semaphore(4)
         self.font_path = Path(__file__).parent / "SourceHanSansCN-Regular.otf"
+        self.wizard = CredentialWizard(config, Path(get_astrbot_plugin_data_path()) /
+                                       "astrbot_plugin_get_weather" / "credentials")
+        if context is not None:
+            prefix = "/astrbot_plugin_get_weather/auth"
+            for path, handler, methods, desc in (
+                ("/state", self.wizard_state, ["GET"], "Credential status"),
+                ("/generate", self.wizard_generate, ["POST"], "Generate pending Ed25519 key"),
+                ("/test", self.wizard_test, ["POST"], "Test candidate weather configuration"),
+                ("/save", self.wizard_save, ["POST"], "Save verified weather configuration"),
+            ):
+                context.register_web_api(prefix + path, handler, methods, desc)
+
+    async def _wizard_call(self, action: str):
+        headers = {"Cache-Control": "no-store"}
+        username = request.username
+        if not username:
+            return error_response("请登录 AstrBot 管理面板。", status_code=401, headers=headers)
+        try:
+            if action == "state":
+                return json_response(self.wizard.state(), headers=headers)
+            if request.content_type and "application/json" not in request.content_type.lower():
+                return error_response("请求格式无效。", status_code=400, headers=headers)
+            payload = await request.json(default={})
+            if not isinstance(payload, dict):
+                raise WeatherError("配置格式无效。")
+            if action == "generate":
+                result = await self.wizard.generate(payload.get("replace") is True)
+            elif action == "test":
+                async with self.semaphore:
+                    result = await self.wizard.test(payload, self.client, username)
+            else:
+                result = await self.wizard.save(payload, username)
+            return json_response(result, headers=headers)
+        except WeatherError as exc:
+            return error_response(str(exc), status_code=400, headers=headers)
+        except Exception as exc:
+            self.logger.warning("Credential wizard request failed (%s)", type(exc).__name__)
+            return error_response("配置操作失败，请检查服务器日志和数据目录权限。", status_code=500, headers=headers)
+
+    async def wizard_state(self):
+        return await self._wizard_call("state")
+
+    async def wizard_generate(self):
+        return await self._wizard_call("generate")
+
+    async def wizard_test(self):
+        return await self._wizard_call("test")
+
+    async def wizard_save(self):
+        return await self._wizard_call("save")
 
     async def terminate(self):
         global _active
@@ -81,7 +134,7 @@ class Weather(Star):
             if key in cache:
                 return cache[key]
             async with self.semaphore:
-                forecast = await QWeather(self.settings, self.client).forecast(location, int(hours))
+                forecast = await QWeather(self.wizard.effective_settings(), self.client).forecast(location, int(hours))
                 # Send the forecast board as a real message, then give the model grounded data.
                 try:
                     data = await asyncio.to_thread(render_forecast, forecast, self.font_path)
@@ -155,7 +208,7 @@ class Weather(Star):
         city, hours = parse_query(query)
         try:
             async with self.semaphore:
-                forecast = await QWeather(self.settings, self.client).forecast(city, hours)
+                forecast = await QWeather(self.wizard.effective_settings(), self.client).forecast(city, hours)
             text = f"{forecast.place} 未来 {len(forecast.hours)} 小时天气\n数据来源：和风天气"
             if forecast.attribution:
                 text += "\n" + "\n".join(forecast.attribution)

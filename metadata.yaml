@@ -7,3 +7,7 @@ repo: https://github.com/whzcc/astrbot_plugin_get_weather
 astrbot_version: ">=4.30.5,<5"
 category: utility
 tags: [天气, weather, 预报]
+views:
+  - name: setup
+    target: plugin_page
+    title: 天气服务配置

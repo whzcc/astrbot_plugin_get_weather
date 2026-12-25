@@ -43,7 +43,7 @@
     "type": "text",
     "description": "Ed25519 PEM 私钥（仅 JWT 模式）",
     "default": "",
-    "hint": "粘贴本地生成的完整 Ed25519 私钥 PEM，包括 BEGIN/END PRIVATE KEY 行。不要粘贴公钥、JWT 字符串或文件路径；勿公开分享。"
+    "hint": "手动配置时粘贴完整 Ed25519 私钥 PEM，包括 BEGIN/END 行。使用认证向导时保持空白，私钥由服务器管理。"
   },
   "wake_msg": {
     "type": "string",
@@ -69,5 +69,11 @@
     "type": "bool",
     "description": "启用普通关键词消息监听",
     "default": false
+  },
+  "jwt_managed_key_id": {
+    "type": "string",
+    "description": "向导管理的密钥标识（由插件维护）",
+    "default": "",
+    "invisible": true
   }
 }

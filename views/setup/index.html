@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>天气服务配置</title>
+<style>
+:root{color-scheme:light;--bg:#f4f7fa;--card:#fff;--border:#dce4ec;--text:#1e3448;--muted:#526779;--accent:#196a8b;--soft:#eaf5f8;--err:#af3522;--ok:#197047}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#151c25;--card:#1b2632;--border:#384958;--text:#edf5fa;--muted:#abbfce;--accent:#7ac8e4;--soft:#203946;--err:#ff9d8c;--ok:#79d8a6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}main{max-width:860px;margin:auto;padding:32px 20px 48px}header{margin-bottom:24px}h1{font-size:28px;margin:0 0 4px;letter-spacing:-.02em}h2{font-size:17px;margin:0 0 10px}p{margin:6px 0 12px;color:var(--muted)}section{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;margin:14px 0}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.full{grid-column:1/-1}label{display:block;font-weight:600;font-size:14px;margin-bottom:5px}.hint{font-size:12px;color:var(--muted);margin:4px 0 0}input,select,textarea{font:inherit;color:var(--text);width:100%;min-width:0;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px}input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}textarea{resize:vertical;font-family:ui-monospace,monospace;font-size:12px;overflow-wrap:anywhere}button,a.button{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:42px;gap:8px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font:600 14px system-ui;padding:10px 14px;text-decoration:none;cursor:pointer}button.primary{background:var(--accent);color:var(--card);border-color:var(--accent)}button[disabled]{opacity:.5;cursor:not-allowed}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.badge{font-size:12px;background:var(--soft);color:var(--accent);padding:4px 10px;border-radius:999px;font-weight:650}.mode{display:flex;gap:12px;flex-wrap:wrap}.mode label{display:flex;align-items:center;gap:8px;cursor:pointer;border:1px solid var(--border);padding:12px 16px;border-radius:10px;flex:1;min-width:150px}.mode input{width:auto;accent-color:var(--accent)}.keybox{margin-top:12px;padding:14px;background:var(--soft);border-radius:10px}.actions{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}.status{margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:22px}.status.error{color:var(--err)}.status.success{color:var(--ok)}.skip{font-size:13px;color:var(--muted)}[hidden]{display:none!important}@media(max-width:580px){main{padding:20px 12px}section{padding:17px}.fields{grid-template-columns:1fr}.full{grid-column:auto}.actions button{flex:1}.row .button{flex:1}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="row"><h1>天气服务配置</h1><span class="badge" id="savedStatus">加载中</span></div><p>连接和风天气，为 AstrBot 提供逐小时天气预报。</p></header>
+<form id="form">
+<section>
+<h2>认证方式</h2>
+<div class="mode">
+<label><input name="mode" type="radio" value="jwt" checked> JWT <span class="badge">推荐</span></label>
+<label><input name="mode" type="radio" value="api_key"> API Key</label>
+</div>
+<label for="host">专属 API Host</label>
+<input id="host" placeholder="xxx.qweatherapi.com" autocomplete="off" spellcheck="false" required>
+<p class="hint">和风天气控制台 → 设置。两种认证方式都需要填写。</p>
+</section>
+<section id="jwtPanel">
+<h2>1. 准备密钥</h2>
+<p>私钥由 AstrBot 服务器保存。将公钥上传至和风天气即可。</p>
+<div class="row"><button type="button" id="generate">生成密钥对</button><button type="button" id="rotate" hidden>生成新密钥</button></div>
+<div id="confirmRotate" class="keybox" hidden><p>生成新密钥会替换未保存的草稿。当前已保存的凭据保持有效，直至新凭据测试并保存。</p><div class="row"><button type="button" id="confirmGenerate" class="primary">确认生成</button><button type="button" id="cancelGenerate">取消</button></div></div>
+<div id="keyBox" class="keybox" hidden>
+<label for="keyChoice">使用的密钥</label><select id="keyChoice"></select>
+<label for="publicKey" style="margin-top:12px">公钥（PEM）</label><textarea id="publicKey" rows="4" readonly spellcheck="false"></textarea>
+<div class="row"><button id="copy" type="button">复制公钥</button></div>
+<label for="consoleUrlJwt" style="margin-top:12px">和风天气控制台（在新标签页打开）</label><div class="row"><input id="consoleUrlJwt" style="flex:1" readonly value="https://console.qweather.com/"><button id="copyConsoleJwt" type="button">复制网址</button></div>
+<p class="hint" id="keyHint"></p>
+</div>
+</section>
+<section id="jwtFields">
+<h2>2. 填写 JWT 凭据</h2><p>控制台 → 项目管理 → 添加凭据 → JSON Web Token，粘贴上面生成的公钥。</p>
+<div class="fields">
+<div><label for="developer">开发者 ID</label><input id="developer" placeholder="Q 开头" autocomplete="off" spellcheck="false"><p class="hint">控制台 → 设置</p></div>
+<div><label for="project">项目 ID</label><input id="project" autocomplete="off" spellcheck="false"><p class="hint">控制台 → 项目管理</p></div>
+<div class="full"><label for="credential">凭据 ID</label><input id="credential" autocomplete="off" spellcheck="false"><p class="hint">新建 JWT 凭据的 ID，而非名称。</p></div>
+</div>
+</section>
+<section id="apiPanel" hidden>
+<h2>API Key 凭据</h2><p>控制台 → 项目管理 → 添加凭据 → API KEY。</p>
+<label for="apiKey">API Key</label><input id="apiKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="请输入 API Key">
+<p class="hint" id="apiHint">2027 年 1 月 1 日起，API Key 将受到每日请求量限制。</p>
+<label for="consoleUrlApi">和风天气控制台（在新标签页打开）</label><div class="row"><input id="consoleUrlApi" style="flex:1" readonly value="https://console.qweather.com/"><button id="copyConsoleApi" type="button">复制网址</button></div>
+</section>
+<section>
+<h2>验证并保存</h2><p>测试会请求广州 12 小时天气预报，成功后才能保存；结果有效期为 10 分钟。已有配置在保存前保持不变。</p>
+<div class="actions"><button type="button" id="test">测试连接</button><button type="button" id="save" class="primary" disabled>保存配置</button></div>
+<div id="status" role="status" class="status" aria-live="polite"></div>
+</section>
+</form>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), bridge=window.AstrBotPluginView;
+let current=null, keyMap={}, tested=false, busy=false, ready=false;
+const mode=()=>document.querySelector('input[name="mode"]:checked').value;
+function message(text,kind=""){ $("status").textContent=text; $("status").className="status "+kind; }
+function syncControls(){
+ const jwt=mode()==="jwt";
+ $("jwtPanel").hidden=!jwt; $("jwtFields").hidden=!jwt; $("apiPanel").hidden=jwt;
+ for(const el of document.querySelectorAll("input,select"))el.disabled=busy||!ready;
+ for(const id of ["generate","rotate","confirmGenerate","cancelGenerate","copy","copyConsoleJwt","copyConsoleApi","test"])$(id).disabled=busy||!ready;
+ $("save").disabled=busy||!ready||!tested;
+}
+function invalidate(){ tested=false; syncControls(); }
+function renderKeys(state,preferred){
+ keyMap={}; if(state.active)keyMap.active=state.active; if(state.draft)keyMap.draft=state.draft;
+ const choice=$("keyChoice");choice.replaceChildren();
+ for(const [source,title] of [["draft","待启用的新密钥"],["active","当前密钥"]]){
+  if(keyMap[source]){const option=document.createElement("option");option.value=source;option.textContent=title+(source==="active"&&keyMap[source].source==="manual"?"（原手动配置）":"");choice.append(option);}
+ }
+ if(preferred&&keyMap[preferred])choice.value=preferred;
+ $("keyBox").hidden=!choice.options.length;
+ $("generate").hidden=!!choice.options.length;
+ $("rotate").hidden=!choice.options.length;
+ showKey();
+}
+function showKey(){
+ const key=keyMap[$("keyChoice").value];
+ $("publicKey").value=key?.pem||"";
+ $("keyHint").textContent=$("keyChoice").value==="draft"?"待启用密钥：请新建和风天气 JWT 凭据；当前正在使用的旧密钥不会被覆盖。":"正在使用或已经保存的密钥。";
+}
+function apply(state){
+ current=state;
+ document.querySelector('input[name="mode"][value="'+(state.mode==="api_key"?"api_key":"jwt")+'"]').checked=true;
+ for(const id of ["host","developer","project","credential"])$(id).value=state[id]||"";
+ $("apiKey").value="";$("apiKey").placeholder=state.has_api_key?"已保存，留空表示沿用":"请输入 API Key";
+ $("savedStatus").textContent=state.host?"已有配置":"尚未配置";
+ renderKeys(state,state.draft?"draft":"active");
+ if(state.draft)$("credential").value="";
+ if(state.warning)message(state.warning,"error");
+ invalidate();
+}
+function payload(){
+ const source=$("keyChoice").value,key=keyMap[source];
+ return {mode:mode(),host:$("host").value.trim(),developer:$("developer").value.trim(),project:$("project").value.trim(),credential:$("credential").value.trim(),api_key:mode()==="api_key"?$("apiKey").value.trim():"",source,key_id:key?.id||""};
+}
+async function run(fn){busy=true;syncControls();try{await fn()}catch(err){invalidate();message(err?.message||"操作失败","error")}finally{busy=false;syncControls()}}
+async function generate(replace){
+ $("confirmRotate").hidden=true;
+ await run(async()=>{const state=await bridge.apiPost("auth/generate",{replace});current=state;renderKeys(state,"draft");$("credential").value="";invalidate();message("公钥生成成功，请在和风天气创建 JWT 凭据。","success")});
+}
+$("generate").onclick=()=>{if(current?.warning){$("confirmRotate").hidden=false}else generate(false)};
+$("rotate").onclick=()=>{$("confirmRotate").hidden=false};
+$("cancelGenerate").onclick=()=>{$("confirmRotate").hidden=true};
+$("confirmGenerate").onclick=()=>generate(true);
+async function copyText(input,label){try{await navigator.clipboard.writeText(input.value);message(label+"已复制。","success")}catch{input.focus();input.select();try{if(document.execCommand("copy")){message(label+"已复制。","success");return}}catch{}message("已选中"+label+"，请按 Ctrl+C（macOS：⌘C）复制。")}}
+$("copy").onclick=()=>copyText($("publicKey"),"公钥");
+$("copyConsoleJwt").onclick=()=>copyText($("consoleUrlJwt"),"控制台网址");
+$("copyConsoleApi").onclick=()=>copyText($("consoleUrlApi"),"控制台网址");
+$("keyChoice").onchange=()=>{showKey();$("credential").value=$("keyChoice").value==="active"?(current?.credential||""):"";invalidate()};
+$("form").addEventListener("input",invalidate);$("form").addEventListener("submit",e=>e.preventDefault());
+$("test").onclick=()=>run(async()=>{invalidate();message("正在测试连接…");const result=await bridge.apiPost("auth/test",payload());tested=true;message("连接成功："+result.place+"，已取得 "+result.hours+" 小时天气预报。","success")});
+$("save").onclick=()=>run(async()=>{if(!tested)return;const state=await bridge.apiPost("auth/save",payload());apply(state);message("配置已保存，立即生效。可返回聊天使用 /天气 广州。","success")});
+(async()=>{try{if(!bridge)throw new Error("请从 AstrBot 的插件详情页打开此配置向导。");
+ const context=await Promise.race([bridge.ready(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("AstrBot 页面连接超时，请重新打开。")),8000))]);
+ function theme(ctx){document.documentElement.dataset.theme=ctx?.theme==="dark"?"dark":"light"}
+ theme(context);bridge.onContext?.(theme);
+ const state=await bridge.apiGet("auth/state");ready=true;apply(state);
+ }catch(err){message(err?.message||"无法加载插件配置","error");$("savedStatus").textContent="连接失败";syncControls()}})();
+syncControls();
+</script>
+</body>
+</html>

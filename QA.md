@@ -19,3 +19,10 @@
 - 随后通过插件自身 `QWeather.forecast`（httpx）再次运行两种认证，四项请求均返回 HTTP 200；真实数据经 `render_forecast` 生成 1096×520 JPEG，Pillow 验证通过。测试环境使用 Noto 字体回退。
 - 合计 8 次成功的业务 API 请求（每种认证 4 次）；本地签名验证也通过。测试凭据从未写入仓库。
 - 状态：真实天气认证及预报客户端通过；真实 AstrBot + LLM 工具联动、平台适配、安装升级及最终代码复审仍未完成。保持不发布。
+
+## 认证向导增量（2026-12-26）
+- AstrBot 4.30.5 的独立插件视图、Bridge 及插件 Web API 已核实。新增 `views/setup/index.html`，支持 JWT / API Key、生成持久化待启用密钥、复制公钥、页面内轮换确认、测试与保存。私钥不会由向导 API 返回，API Key 也不回显。新密钥测试通过并保存前旧凭据保持有效。
+- 16 项天气自动化测试通过（包含密钥持久化、并发生成、轮换、保存失败、错误 Host、陈旧密钥、JWT 及 API Key）。真实 AstrBot Dashboard ASGI 路由测试通过：未授权访问被拒绝，页面发现及页面内容可访问，JWT 和 API Key 的配置测试及持久化均成功；其中天气上游为 MockTransport，真实联网已在前一轮验证。原 22 次真实 WebChat 消息交互重新通过。
+- Node 模拟 DOM 测试通过，覆盖生成、轮换确认、剪贴板回退、测试/保存按钮状态及两种认证流程。确认 AstrBot 4.30.5 iframe 不允许模态框和弹窗，使用页内确认、可复制的控制台网址；自动复制失败时选择文本回退。
+- 尚未完成真实 Chromium 浏览器点击、桌面/手机布局和剪贴板验证：系统 Chromium 二进制缺失，Playwright 下载被环境网络拒绝，不能将 DOM 模拟视为浏览器实测。仍保持发布冻结。
+- 重现：`python -m unittest discover -s tests -v`；`node tests/integration/wizard_view_logic.cjs`。在新的隔离 AstrBot 4.30.5 目录，仅安装天气 QA 插件及依赖后执行 `ASTRBOT_ROOT="$PWD" python /path/to/tests/integration/dashboard_wizard_smoke.py`。有 Chromium 时安装 Playwright 后，在另一全新隔离目录运行 `ASTRBOT_ROOT="$PWD" python /path/to/tests/integration/browser_wizard_smoke.py`（也可设置 CHROMIUM_PATH）。两份脚本使用合成天气数据，无真实凭据。勿在生产数据目录执行。
