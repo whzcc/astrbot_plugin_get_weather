@@ -1,9 +1,9 @@
-name: astrbot_plugi_get_weather_msg
+name: astrbot_plugin_get_weather
 author: whzc
 display_name: 天气查询 Weather
 desc: 和风天气逐小时预报，支持指令及自然语言触发、AstrBot 模型提取地名与图片预报。
 version: "2.0.0"
-repo: https://github.com/whzcc/astrbot_plugin_get_weather_msg
+repo: https://github.com/whzcc/astrbot_plugin_get_weather
 astrbot_version: ">=4.30.5,<5"
 category: utility
 tags: [天气, weather, 预报]

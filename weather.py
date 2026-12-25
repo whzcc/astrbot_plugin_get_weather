@@ -137,7 +137,7 @@ class QWeather:
                 raise ValueError("coordinates")
         except (KeyError, TypeError, IndexError, ValueError):
             raise WeatherError("没有找到该地点，请尝试更明确的城市或区县名称。") from None
-        place = " ".join(dict.fromkeys(str(location.get(k) or "") for k in ("country", "adm1", "adm2", "name"))).strip()
+        place = " ".join(dict.fromkeys(str(location[k]) for k in ("country", "adm1", "adm2", "name") if location.get(k))).strip()
         result = await self._get(f"/weather/v1/hourly/{lat:.2f}/{lon:.2f}",
                                  {"hours": count, "localTime": "true", "lang": "zh"})
         return parse_forecast(place or city, result, count)
@@ -153,7 +153,13 @@ def render_forecast(forecast: Forecast, font_path: Path) -> bytes:
     width, height = max(900, len(shown) * 82 + 112), 520
     image = Image.new("RGB", (width, height), "#f4f7fa")
     draw = ImageDraw.Draw(image)
-    def font(size): return ImageFont.truetype(str(font_path), size)
+    def font(size):
+        for candidate in (font_path, Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")):
+            try:
+                return ImageFont.truetype(str(candidate), size)
+            except OSError:
+                continue
+        raise WeatherError("缺少中文字体，已切换到文字预报。")
     title, body, small = font(34), font(19), font(15)
     draw.text((36, 26), f"{forecast.place} · {len(rows)} 小时天气", font=title, fill="#19364b")
     low, high = min(r.temp for r in rows), max(r.temp for r in rows)
@@ -165,10 +171,12 @@ def render_forecast(forecast: Forecast, font_path: Path) -> bytes:
         y = bottom - (row.temp - low + 1) / span * (bottom - top)
         points.append((x, y))
         draw.line((x, top, x, bottom + 15), fill="#dae3eb", width=1)
-        draw.text((x, 375), row.clock, font=small, fill="#344e63", anchor="mt")
-        draw.text((x, 400), row.condition[:5], font=small, fill="#344e63", anchor="mt")
+        date, _, clock = row.clock.partition(" ")
+        draw.text((x, 370), date, font=small, fill="#344e63", anchor="mt")
+        draw.text((x, 387), clock, font=small, fill="#344e63", anchor="mt")
+        draw.text((x, 410), row.condition[:5], font=small, fill="#344e63", anchor="mt")
         if row.rain is not None:
-            draw.text((x, 425), f"{row.rain:.0%}", font=small, fill="#447da6", anchor="mt")
+            draw.text((x, 435), f"{row.rain:.0%}", font=small, fill="#447da6", anchor="mt")
     if len(points) > 1:
         draw.line(points, fill="#e47e35", width=5)
     for (x, y), row in zip(points, shown):

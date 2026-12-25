@@ -7,7 +7,7 @@
 1. 在和风天气控制台配置专属 API Host（如 xxx.qweatherapi.com），选择 API Key 或 JWT。JWT 使用 Ed25519 PEM 私钥及凭据、开发者、项目 ID；不要在公开日志或 Issue 中分享凭据。
 2. 旧版消息插件的 qweather_api_key、wake_msg 可继续使用；新增 Host 必填。自然语言提取默认使用 AstrBot 当前聊天模型，不再单独配置百炼 Key；不需要模型时关闭 use_llm。
 3. 旧指令版用户请先停用/卸载旧插件，然后安装本仓库，复制天气 API 配置。不要同时启用两个版本。
-4. 本仓库保留历史市场 ID `whzc/astrbot_plugi_get_weather_msg`（拼写为历史身份），以避免旧市场条目变成重复插件。
+4. 正式版使用新身份 `astrbot_plugin_get_weather`。从旧消息版或指令版迁移前，请备份插件配置；停用两款旧插件，安装统一版，从管理面板重新填写配置。不同插件 ID 不会自动继承设置。QA 分支仅用于测试，市场迁移完成前勿用于生产。
 
 ## 使用
 

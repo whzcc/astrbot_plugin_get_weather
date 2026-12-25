@@ -156,11 +156,17 @@ class Weather(Star):
         try:
             async with self.semaphore:
                 forecast = await QWeather(self.settings, self.client).forecast(city, hours)
-                data = await asyncio.to_thread(render_forecast, forecast, self.font_path)
             text = f"{forecast.place} 未来 {len(forecast.hours)} 小时天气\n数据来源：和风天气"
             if forecast.attribution:
                 text += "\n" + "\n".join(forecast.attribution)
-            yield event.chain_result([Plain(text), Image.fromBytes(data)])
+            try:
+                async with self.semaphore:
+                    data = await asyncio.to_thread(render_forecast, forecast, self.font_path)
+                yield event.chain_result([Plain(text), Image.fromBytes(data)])
+            except Exception as exc:
+                self.logger.warning("Weather: image rendering failed (%s)", type(exc).__name__)
+                rows = "\n".join(f"{r.clock} {r.temp:.1f}°C {r.condition}" for r in forecast.hours[:24])
+                yield event.plain_result(text + ("\n图片无法生成，仅展示前24小时：" if len(forecast.hours) > 24 else "\n图片无法生成，文字预报：") + "\n" + rows)
         except WeatherError as exc:
             self.logger.warning("Weather: %s", exc)
             yield event.plain_result(str(exc))
