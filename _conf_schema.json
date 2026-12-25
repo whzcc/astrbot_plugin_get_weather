@@ -7,37 +7,43 @@
   },
   "auth_mode": {
     "type": "string",
-    "description": "认证方式：api_key 或 jwt",
-    "default": "api_key",
+    "description": "身份认证方式（推荐 JWT）",
+    "default": "jwt",
     "options": [
-      "api_key",
-      "jwt"
-    ]
+      "jwt",
+      "api_key"
+    ],
+    "hint": "JWT：填写下方四项；API Key：仅填写 API Key。不要同时使用两种认证。2027-01-01 起 API Key 有每日请求限制。"
   },
   "qweather_api_key": {
     "type": "string",
-    "description": "和风天气 API Key",
-    "default": ""
+    "description": "API Key（仅 api_key 模式）",
+    "default": "",
+    "hint": "和风天气控制台 → 项目管理 → 添加凭据 → API KEY；JWT 模式留空。"
   },
   "jwt_credential_id": {
     "type": "string",
     "description": "JWT 凭据 ID (kid)",
-    "default": ""
+    "default": "",
+    "hint": "控制台 → 项目管理 → 对应项目 → JWT 凭据 ID（不是凭据名称）"
   },
   "jwt_developer_id": {
     "type": "string",
     "description": "JWT 开发者 ID (iss)",
-    "default": ""
+    "default": "",
+    "hint": "控制台 → 设置 → 开发者 ID（Q 开头）"
   },
   "jwt_project_id": {
     "type": "string",
     "description": "JWT 项目 ID (sub)",
-    "default": ""
+    "default": "",
+    "hint": "控制台 → 项目管理 → 对应项目 → 项目 ID"
   },
   "jwt_private_key": {
     "type": "text",
     "description": "Ed25519 PEM 私钥（仅 JWT 模式）",
-    "default": ""
+    "default": "",
+    "hint": "粘贴本地生成的完整 Ed25519 私钥 PEM，包括 BEGIN/END PRIVATE KEY 行。不要粘贴公钥、JWT 字符串或文件路径；勿公开分享。"
   },
   "wake_msg": {
     "type": "string",

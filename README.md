@@ -2,12 +2,46 @@
 
 统一原消息版和指令版。使用和风天气 GeoAPI v2 和 Weather API v1，适用于 AstrBot 4.30.5（目标版本 4.30.5；其他版本需实测）。
 
-## 配置与迁移
+## 快速配置
 
-1. 在和风天气控制台配置专属 API Host（如 xxx.qweatherapi.com），选择 API Key 或 JWT。JWT 使用 Ed25519 PEM 私钥及凭据、开发者、项目 ID；不要在公开日志或 Issue 中分享凭据。
-2. 旧版消息插件的 qweather_api_key、wake_msg 可继续使用；新增 Host 必填。自然语言提取默认使用 AstrBot 当前聊天模型，不再单独配置百炼 Key；不需要模型时关闭 use_llm。
-3. 旧指令版用户请先停用/卸载旧插件，然后安装本仓库，复制天气 API 配置。不要同时启用两个版本。
-4. 正式版使用新身份 `astrbot_plugin_get_weather`。从旧消息版或指令版迁移前，请备份插件配置；停用两款旧插件，安装统一版，从管理面板重新填写配置。不同插件 ID 不会自动继承设置。QA 分支仅用于测试，市场迁移完成前勿用于生产。
+打开 AstrBot 管理面板 → 插件 → 天气查询 → 配置。先填写和风天气控制台「设置」中的专属 API Host，例如 `xxx.qweatherapi.com`（不需要路径）。然后选择一种认证方式。
+
+### 方式 A：JWT（推荐，默认）
+
+1. 在本地生成 Ed25519 密钥对。使用 [和风天气官方 JWT 工具](https://jwt.qweather.com/)（点击重新生成并保存私钥和公钥），或使用 OpenSSL 3+：
+
+   ```bash
+   openssl genpkey -algorithm ED25519 -out ed25519-private.pem
+   openssl pkey -in ed25519-private.pem -pubout -out ed25519-public.pem
+   ```
+
+2. [和风天气控制台](https://console.qweather.com/) → 项目管理 → 选择项目 → 添加凭据 → JSON Web Token。将 **公钥**（`ed25519-public.pem`）全部内容粘贴并保存。
+3. 将下列信息填入插件配置，认证方式选择 `jwt`：
+
+   | 配置项 | 哪里获取 |
+   | --- | --- |
+   | `jwt_developer_id` | 控制台「设置」中的开发者 ID（iss） |
+   | `jwt_project_id` | 项目管理中的项目 ID（sub） |
+   | `jwt_credential_id` | 新建 JWT 凭据的 ID（kid） |
+   | `jwt_private_key` | 本地私钥 PEM 的完整文本（包括 BEGIN/END 行） |
+
+4. 保存配置并输入 `/天气 广州`。插件自动使用 EdDSA 生成短期令牌，无需自行生成或刷新 JWT。请保持服务器时间正确。
+
+**只上传公钥到和风天气。私钥仅留在自己的 AstrBot 实例中；不要提交到 GitHub、截图或写入日志。**
+
+### 方式 B：API Key（简易兼容）
+
+1. 控制台 → 项目管理 → 对应项目 → 添加凭据 → API KEY。
+2. 在插件中选择 `api_key`，填入 `qweather_api_key` 与 API Host；JWT 相关字段不用填写。
+3. 保存后输入 `/天气 广州`。插件通过请求标头发送 Key，不将其放入 URL。
+
+根据[官方认证文档](https://dev.qweather.com/docs/configuration/authentication/)，API Key 将从 2027-01-01 起受到每日请求量限制；JWT 不受这一专门限制，但仍遵循服务本身的计费、配额和其他限制。
+
+### 旧版迁移
+
+旧消息版的 `qweather_api_key`、`wake_msg` 可继续使用；若要沿用旧 API Key，请明确选择 `api_key` 并填写专属 Host。自然语言提取使用 AstrBot 当前聊天模型，不再需要独立百炼 Key；不需要模型时关闭 `use_llm`。
+
+正式版使用新身份 `astrbot_plugin_get_weather`。请备份旧版配置，停用旧消息版和指令版后安装统一版，再重新填写设置；不同插件 ID 不会自动继承设置。QA 分支尚未放行，不用于生产。
 
 ## 使用
 

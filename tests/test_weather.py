@@ -18,6 +18,13 @@ class WeatherTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(parse_query("New York"), ("New York",12))
     def test_missing_key(self):
         with self.assertRaises(WeatherError): auth_headers({})
+    def test_auth_modes(self):
+        self.assertEqual(auth_headers({"auth_mode":"api_key","qweather_api_key":" test "}),{"X-QW-Api-Key":"test"})
+        self.assertEqual(auth_headers({"qweather_api_key":"legacy"}),{"X-QW-Api-Key":"legacy"})
+        with self.assertRaisesRegex(WeatherError,"认证方式无效"):
+            auth_headers({"auth_mode":"typo","qweather_api_key":"key"})
+        with self.assertRaisesRegex(WeatherError,"JWT 配置错误"):
+            auth_headers({"auth_mode":"jwt","qweather_api_key":"key"})
     def test_jwt(self):
         import jwt
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -27,7 +34,17 @@ class WeatherTest(unittest.IsolatedAsyncioTestCase):
         config={"auth_mode":"jwt","jwt_credential_id":"test","jwt_developer_id":"developer","jwt_project_id":"project","jwt_private_key":pem}
         token=auth_headers(config)["Authorization"].split()[1]
         self.assertEqual(jwt.get_unverified_header(token)["kid"],"test")
-        self.assertEqual(jwt.decode(token,key.public_key(),algorithms=["EdDSA"])["sub"],"project")
+        claims=jwt.decode(token,key.public_key(),algorithms=["EdDSA"])
+        self.assertEqual(claims["sub"],"project")
+        self.assertEqual(claims["iss"],"developer")
+        self.assertEqual(claims["exp"]-claims["iat"],630)
+        self.assertEqual(jwt.get_unverified_header(token)["alg"],"EdDSA")
+        config["jwt_private_key"]=pem.replace("\n","\\n")
+        jwt.decode(auth_headers(config)["Authorization"].split()[1],key.public_key(),algorithms=["EdDSA"])
+        from cryptography.hazmat.primitives.asymmetric.ed448 import Ed448PrivateKey
+        config["jwt_private_key"]=Ed448PrivateKey.generate().private_bytes(serialization.Encoding.PEM,serialization.PrivateFormat.PKCS8,serialization.NoEncryption()).decode()
+        with self.assertRaisesRegex(WeatherError,"JWT 配置错误"):
+            auth_headers(config)
     def test_render(self):
         f=parse_forecast("Guangzhou",{"hours":[ROW]},12)
         font=Path("SourceHanSansCN-Regular.otf")

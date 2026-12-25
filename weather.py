@@ -32,7 +32,13 @@ def normalize_host(value: str) -> str:
 
 
 def auth_headers(config: dict) -> dict:
-    if config.get("auth_mode", "api_key") == "jwt":
+    # Legacy dictionaries without auth_mode and with an existing key remain usable.
+    mode = config.get("auth_mode")
+    if mode is None:
+        mode = "api_key" if config.get("qweather_api_key") else "jwt"
+    if mode not in ("jwt", "api_key"):
+        raise WeatherError("认证方式无效，请在插件配置中选择 jwt 或 api_key。")
+    if mode == "jwt":
         try:
             import jwt
             now = int(time.time())
@@ -42,8 +48,13 @@ def auth_headers(config: dict) -> dict:
             key = str(config["jwt_private_key"]).replace("\\n", "\n").strip()
             if not all((credential, developer, project, key)):
                 raise ValueError("missing JWT configuration")
+            from cryptography.hazmat.primitives.serialization import load_pem_private_key
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+            private_key = load_pem_private_key(key.encode("utf-8"), password=None)
+            if not isinstance(private_key, Ed25519PrivateKey):
+                raise ValueError("expected Ed25519 private key")
             token = jwt.encode({"iss": developer, "sub": project, "iat": now - 30,
-                                "exp": now + 600}, key, algorithm="EdDSA",
+                                "exp": now + 600}, private_key, algorithm="EdDSA",
                                headers={"kid": credential})
             return {"Authorization": "Bearer " + token}
         except Exception:
