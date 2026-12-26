@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>天气查询 · 看图配置</title>
+<style>
+body{background:#f4f7fa;color:#203447;font:16px/1.6 system-ui;margin:auto;max-width:960px;padding:16px}
+header,footer{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+select,button{font:inherit;border:1px solid #bccbd8;padding:8px 12px;border-radius:9px;background:white;color:inherit;max-width:100%;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+#next,a{color:#075bb8}
+#next{color:white;background:#075bb8}
+h1{font-size:clamp(18px,2vw,23px);margin:16px 0}
+img{display:block;max-width:100%;max-height:62vh;margin:auto}
+footer{margin-top:16px}
+aside{margin-top:8px;color:#475972}
+</style>
+<header><strong>天气查询　/　看图配置</strong><select aria-label="配置方式"></select></header>
+<h1 aria-live="polite"></h1>
+<a id="zoom" target="_blank" rel="noopener"><img alt="点击放大操作图"></a>
+<aside></aside>
+<footer><button id="prev">上一步</button><span></span><button id="next">下一步</button></footer>
+<script>
+const [steps,routes,tip,finish]=[
+  {
+    "fields": "打开[和风天气设置](https://console.qweather.com/setting)，复制 API Host。用 JWT 时也记下开发者 ID。",
+    "entry": "AstrBot → 插件 → 天气查询。用向导点 ① 显示器，用原生面板点 ② 配置。",
+    "wizard": "点 ① 打开视图，选 JWT，填 Host，点「生成密钥对」。",
+    "copy": "点「复制公钥」，保留这个页面。",
+    "project": "去[项目管理](https://console.qweather.com/project?lang=zh)，点击项目名称，记下项目 ID，点「创建凭据」。",
+    "permissions": "填名称，选 JSON Web Token，粘贴公钥。保存后复制凭据 ID。",
+    "ids": "回向导填三个 ID，点「测试连接」，成功后点「保存配置」。",
+    "native": "点 ② 配置，填 Host，选 jwt。首次配置其余留空，点保存。",
+    "log": "在 AstrBot 日志搜索「Weather JWT 公钥」，连同 BEGIN 和 END 两行一起复制。",
+    "refill": "回「配置」填三个 ID，私钥留空，再保存一次。",
+    "key": "在[项目管理](https://console.qweather.com/project?lang=zh)点项目名称 → 创建凭据，填名称，选 API KEY，保存后复制密钥值。",
+    "api": "点 ① 打开视图，选 API Key，填 Host 和密钥，测试成功后保存。",
+    "direct": "点 ② 配置，选 api_key，填 Host 和密钥，保存。"
+  },
+  {
+    "向导 · JWT（最推荐）": [
+      "fields",
+      "entry",
+      "wizard",
+      "copy",
+      "project",
+      "permissions",
+      "ids"
+    ],
+    "原生面板 · JWT（推荐）": [
+      "fields",
+      "entry",
+      "native",
+      "log",
+      "project",
+      "permissions",
+      "refill"
+    ],
+    "向导 · API Key（官方不推荐）": [
+      "fields",
+      "entry",
+      "key",
+      "api"
+    ],
+    "原生面板 · API Key（官方不推荐）": [
+      "fields",
+      "entry",
+      "key",
+      "direct"
+    ]
+  },
+  "如选「指定API」，点「0个API」，勾选 GeoAPI 和天气预报，点确认。",
+  "发 /天气 广州，收到预报图就配置好了。"
+];
+const pick=s=>document.querySelector(s), menu=pick('select');
+for(const title in routes) menu.add(new Option(title,title));
+let i=0;
+function show(){
+ const list=routes[menu.value], k=list[i], last=i===list.length-1;
+ pick('h1').innerHTML=steps[k].replace(/\[(.+?)\]\((.+?)\)/g,'<a href="$2" rel="noopener" target="_blank">$1 ↗</a>');
+ pick('#zoom').href=pick('img').src=k+'.png';
+ pick('img').alt=pick('h1').textContent+'（点图放大）';
+ pick('aside').textContent=last?finish:['key','permissions'].includes(k)?tip:'';
+ pick('span').textContent=(i+1)+' / '+list.length;
+ pick('#prev').disabled=i===0;
+ pick('#next').textContent=last?'回到开头':'下一步';
+}
+menu.onchange=()=>{i=0;show()};
+pick('#prev').onclick=()=>{if(i)i--;show()};
+pick('#next').onclick=()=>{i=(i+1)%routes[menu.value].length;show()};
+show();
+</script>
+</html>

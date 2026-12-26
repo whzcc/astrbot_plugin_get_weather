@@ -3,7 +3,7 @@
     "type": "string",
     "description": "和风天气专属 API Host（必填）",
     "default": "",
-    "hint": "两种方式都必填。打开 https://console.qweather.com/setting，复制专属 API Host，只填域名，不带路径。首次用 JWT 可先只填这一项并保存。创建凭据时需启用 GeoAPI 和天气预报。"
+    "hint": "和风天气 → 设置 → 开发者信息。只填域名。首次配置 JWT，填完此项即可先保存。"
   },
   "auth_mode": {
     "type": "string",
@@ -13,67 +13,67 @@
       "jwt",
       "api_key"
     ],
-    "hint": "推荐 jwt。首次保存后在 AstrBot 日志搜索「Weather JWT 公钥」，到和风天气添加 JWT 凭据，再填三个 ID 并保存。也可在插件视图「天气服务配置」完成。api_key 只需 Host 和 Key。"
+    "hint": "jwt 保存后到日志搜索「Weather JWT 公钥」，在和风天气创建凭据，再回填三个 ID。api_key 只需 Host 和 Key。"
   },
   "jwt_developer_id": {
     "type": "string",
     "description": "JWT 开发者 ID (iss)",
     "default": "",
-    "hint": "和风天气 → 设置 → 开发者信息 → 开发者 ID（Q 开头）。首次生成公钥时留空。"
+    "hint": "设置 → 开发者信息 → 开发者 ID。首次保存留空。"
   },
   "jwt_project_id": {
     "type": "string",
     "description": "JWT 项目 ID (sub)",
     "default": "",
-    "hint": "和风天气 → 项目管理 → 打开项目，复制项目 ID。须与所用的 JWT 凭据属于同一项目。首次生成公钥时留空。"
+    "hint": "项目管理 → 点击项目名称 → 项目 ID。首次保存留空。"
   },
   "jwt_credential_id": {
     "type": "string",
     "description": "JWT 凭据 ID (kid)",
     "default": "",
-    "hint": "项目内添加 JSON Web Token 凭据并粘贴完整公钥，保存后复制凭据 ID。不要填名称、SHA256 或项目 ID。首次生成公钥时留空。"
+    "hint": "同一项目 → 凭据 → 复制 JWT 凭据 ID。首次保存留空。"
   },
   "jwt_private_key": {
     "type": "text",
     "description": "Ed25519 PEM 私钥（仅 JWT 模式）",
     "default": "",
-    "hint": "留空则由插件自动生成和管理密钥，保存后在日志复制公钥。已有手动密钥的用户可粘贴完整 Ed25519 私钥 PEM。"
+    "hint": "留空自动生成。仅自备密钥时填完整 Ed25519 私钥 PEM。"
   },
   "qweather_api_key": {
     "type": "string",
     "description": "API Key（仅 api_key 模式）",
     "default": "",
-    "hint": "仅 api_key 使用。项目管理 → 选择项目 → 创建凭据 → API KEY。复制密钥值，勿填凭据 ID。和风天气优先推荐 JWT。"
+    "hint": "项目管理 → 点击项目名称 → 创建凭据 → API KEY。填密钥值，勿填凭据 ID。"
   },
   "enable_command": {
     "type": "bool",
     "description": "启用 AstrBot 指令入口",
     "default": true,
-    "hint": "默认开启。发送「/天气 广州」或「/天气 广州 24小时」直接查询，不调用聊天模型。/ 表示 AstrBot 的唤醒前缀，按你的平台设置调整。"
+    "hint": "发送「/天气 广州 24小时」直接查询。/ 换成你的 AstrBot 唤醒前缀，无需模型。"
   },
   "enable_llm_tool": {
     "type": "bool",
     "description": "启用 AI 工具调用",
     "default": true,
-    "hint": "默认开启。唤醒支持工具调用的聊天模型后，可以问「广州明天会下雨吗？」。由模型决定是否查询，无需匹配下方关键词。关闭后，指令和普通监听仍可使用。"
+    "hint": "唤醒支持工具调用的模型后，问「广州明天会下雨吗？」。模型决定是否查询，无需关键词。"
   },
   "enable_event_listener": {
     "type": "bool",
     "description": "启用普通关键词消息监听",
     "default": false,
-    "hint": "默认关闭。开启后，插件会检查收到的普通消息开头，例如「查询天气 广州」。群聊中也可能触发查询。仅使用指令和 AI 工具时保持关闭即可。"
+    "hint": "默认关闭。开启后，群聊和私聊中以指定关键词开头的普通消息都可能触发查询。"
   },
   "wake_msg": {
     "type": "string",
     "description": "消息唤醒前缀，以 && 分隔",
     "default": "天气&&查询天气",
-    "hint": "仅普通关键词监听开启时生效。默认「天气&&查询天气」表示「天气」或「查询天气」两个开头。聊天时发送「查询天气 广州」，不用输入 &&。可改为「查天气&&看天气」。多个前缀同时匹配时取最长的一个。"
+    "hint": "仅普通监听生效。「天气&&查询天气」匹配「天气 广州」或「查询天气 广州」。聊天时不用输入 &&，有重叠时取最长前缀。"
   },
   "use_llm": {
     "type": "bool",
     "description": "通过 AstrBot 当前聊天模型提取地名",
     "default": true,
-    "hint": "仅影响普通关键词监听，默认开启。开启后可发「查询天气 广州明天会下雨吗」，将调用当前模型提取地点和预报时长。关闭后请用「查询天气 广州 24小时」。此项不控制 AI 工具或指令。"
+    "hint": "仅影响普通监听。开启后从「查询天气 广州明天会下雨吗」提取地名和时长。关闭后用「查询天气 广州 24小时」。"
   },
   "jwt_managed_key_id": {
     "type": "string",
