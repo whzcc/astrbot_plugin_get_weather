@@ -1,6 +1,6 @@
-# 天气查询 Weather 2.0 · QA
+# 天气查询 Weather 2.0
 
-**[看图配置和风天气](docs/setup.md)** · 解压插件包后，也可双击 `docs/setup.html` 逐步查看。
+**[看图配置和风天气](docs/setup.md)** · 解压插件包后，也可打开 `docs/setup.html` 查看完整教程。
 
 | 查询方式 | 示例 | 默认 |
 | --- | --- | --- |

@@ -1,3 +1,4 @@
+import asyncio
 import importlib
 import sys
 import types
@@ -63,7 +64,8 @@ class FrameworkTest(IsolatedAsyncioTestCase):
         plugin.client=httpx.AsyncClient(transport=httpx.MockTransport(fixture))
         self.addAsyncCleanup(plugin.terminate)
         event=Event("广州天气")
-        result=await plugin.weather_tool(event,"广州",12)
+        result, duplicate = await asyncio.gather(plugin.weather_tool(event,"广州",12), plugin.weather_tool(event,"广州",12))
+        self.assertEqual(result, duplicate)
         self.assertIn("20.0°C",result)
         self.assertEqual(result,await plugin.weather_tool(event,"广州",12))
         self.assertEqual(len(calls),2)

@@ -18,6 +18,7 @@ CLAIM = "whzc.weather.handled"
 FAILURE = ("和风天气查询失败，本次无有效预报。请向用户说明失败原因，不得用记忆或推测补齐。"
            "若另用其他工具，必须单独注明真实来源，不得冒充和风天气或虚构逐小时数据。")
 TOOL_CACHE = "whzc.weather.tool_cache"
+TOOL_LOCK = "whzc.weather.tool_lock"
 
 _active = None
 
@@ -144,28 +145,36 @@ class Weather(Star):
         try:
             if not isinstance(location, str) or isinstance(hours, bool) or not isinstance(hours, (int, float)) or hours not in (12, 24, 48, 72, 168):
                 return FAILURE + " 参数无效，请提供地名和支持的预报时长。"
-            key = (location.strip().casefold(), int(hours))
-            cache = event.get_extra(TOOL_CACHE) or {}
-            if key in cache:
-                return cache[key]
-            async with self.semaphore:
-                forecast = await QWeather(self.wizard.effective_settings(), self.client).forecast(location, int(hours))
-                # Send the forecast board as a real message, then give the model grounded data.
-                try:
-                    data = await asyncio.to_thread(render_forecast, forecast, self.font_path)
-                    await event.send(MessageChain(chain=[Plain("数据来源：和风天气" + ("\n" + "\n".join(forecast.attribution) if forecast.attribution else "")), Image.fromBytes(data)]))
-                except Exception as exc:
-                    self.logger.warning("Weather: image send unavailable (%s)", type(exc).__name__)
-            result = tool_forecast(forecast)
-            cache[key] = result
-            event.set_extra(TOOL_CACHE, cache)
-            return result
+            lock = event.get_extra(TOOL_LOCK)
+            if lock is None:
+                lock = asyncio.Lock()
+                event.set_extra(TOOL_LOCK, lock)
+            async with lock:
+                return await self._weather_tool_once(event, location, int(hours))
         except WeatherError as exc:
             self.logger.warning("Weather tool: %s", exc.detail)
             return FAILURE + " 原因：" + str(exc)
         except Exception as exc:
             self.logger.error("Weather tool: failure (%s)", type(exc).__name__)
             return FAILURE + " 天气服务暂时不可用。"
+
+    async def _weather_tool_once(self, event, location, hours):
+        key = (location.strip().casefold(), hours)
+        cache = event.get_extra(TOOL_CACHE) or {}
+        if key in cache:
+            return cache[key]
+        async with self.semaphore:
+            forecast = await QWeather(self.wizard.effective_settings(), self.client).forecast(location, int(hours))
+            # Send the forecast board as a real message, then give the model grounded data.
+            try:
+                data = await asyncio.to_thread(render_forecast, forecast, self.font_path)
+                await event.send(MessageChain(chain=[Plain("数据来源：和风天气" + ("\n" + "\n".join(forecast.attribution) if forecast.attribution else "")), Image.fromBytes(data)]))
+            except Exception as exc:
+                self.logger.warning("Weather: image send unavailable (%s)", type(exc).__name__)
+        result = tool_forecast(forecast)
+        cache[key] = result
+        event.set_extra(TOOL_CACHE, cache)
+        return result
 
     def _should_listen(self, event):
         if not self.settings.get("enable_event_listener", False) or event.get_extra(CLAIM):
