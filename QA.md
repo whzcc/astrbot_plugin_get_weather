@@ -26,3 +26,9 @@
 - Node 模拟 DOM 测试通过，覆盖生成、轮换确认、剪贴板回退、测试/保存按钮状态及两种认证流程。确认 AstrBot 4.30.5 iframe 不允许模态框和弹窗，使用页内确认、可复制的控制台网址；自动复制失败时选择文本回退。
 - 尚未完成真实 Chromium 浏览器点击、桌面/手机布局和剪贴板验证：系统 Chromium 二进制缺失，Playwright 下载被环境网络拒绝，不能将 DOM 模拟视为浏览器实测。仍保持发布冻结。
 - 重现：`python -m unittest discover -s tests -v`；`node tests/integration/wizard_view_logic.cjs`。在新的隔离 AstrBot 4.30.5 目录，仅安装天气 QA 插件及依赖后执行 `ASTRBOT_ROOT="$PWD" python /path/to/tests/integration/dashboard_wizard_smoke.py`。有 Chromium 时安装 Playwright 后，在另一全新隔离目录运行 `ASTRBOT_ROOT="$PWD" python /path/to/tests/integration/browser_wizard_smoke.py`（也可设置 CHROMIUM_PATH）。两份脚本使用合成天气数据，无真实凭据。勿在生产数据目录执行。
+
+## 第二轮真机反馈与修正（2026-12-26）
+- 用户在 AstrBot 4.30.5 成功安装，但配置向导输入框被禁用。核实 AstrBot 源码在页面末尾注入 SDK；现显式提前加载 SDK 并等待迟到的 Bridge。
+- 原生 JWT + Host 保存自动生成持久化 Ed25519 密钥，日志仅输出公钥；填三个 ID 后再次保存不轮换。手动私钥和已绑定密钥均沿用。
+- 19 项自动化测试通过；Node 即时/延迟 Bridge 模拟通过；真实 Dashboard ASGI 测试首次原生保存、重载、再次保存三个 ID、密钥复用、向导轮换、API Key 与未授权检查全部通过（上游 MockTransport）。
+- 待用户真机：实际浏览器输入和按钮、真实 JWT + 天气指令和 AI 查询。未发布。

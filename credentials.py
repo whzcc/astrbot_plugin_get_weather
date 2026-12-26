@@ -131,6 +131,38 @@ class CredentialWizard:
             self._tested = None
             return self.state()
 
+    async def prepare_native(self) -> dict | None:
+        """Provision once on native config reload, without needing a JWT credential yet."""
+        async with self.lock:
+            if self.config.get("auth_mode") != "jwt" or not str(self.config.get("qweather_api_host") or "").strip():
+                return None
+            normalize_host(self.config["qweather_api_host"])
+            active = self._active_public()  # Invalid existing keys must never be replaced silently.
+            if active:
+                return {**active, "created": False}
+            if self.draft_file.exists():
+                pem = self._read(self.draft_file)
+            else:
+                key = Ed25519PrivateKey.generate()
+                pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                        serialization.NoEncryption()).decode()
+                _write_private(self.draft_file, pem)
+            public = _public(pem)
+            _write_private(self._active_path(public["id"]), pem)
+            old = self.config.get("jwt_managed_key_id", "")
+            try:
+                self.config["jwt_managed_key_id"] = public["id"]
+                self.config.save_config()
+            except Exception:
+                self.config["jwt_managed_key_id"] = old
+                raise WeatherError("无法保存密钥标识，请检查插件配置权限。") from None
+            self._tested = None
+            try:
+                self.draft_file.unlink(missing_ok=True)
+            except OSError:
+                pass
+            return {**public, "source": "managed", "created": True}
+
     @staticmethod
     def _field(payload: dict, name: str, limit=200) -> str:
         value = payload.get(name, "")

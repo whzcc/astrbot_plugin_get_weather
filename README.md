@@ -12,34 +12,16 @@
 
 由于 AstrBot 的独立页面运行在沙箱 iframe 中，若自动复制受限，文本会被选中，可手动复制；控制台网址可复制到新标签页打开。
 
-### 手动配置（兼容）
+### 原生配置页（向导不可用时）
 
-也可打开 AstrBot 管理面板 → 插件 → 天气查询 → 配置。先填写和风天气控制台「设置」中的专属 API Host，例如 `xxx.qweatherapi.com`（不需要路径）。然后选择一种认证方式。
+1. AstrBot 管理面板 → 插件 → 天气查询 → 配置。选择 `jwt`，填入专属 API Host（不需要路径），其余先留空，点击保存。
+2. 在 AstrBot 日志查找「Weather JWT 公钥」，复制完整 PUBLIC KEY PEM。[和风天气控制台](https://console.qweather.com/) → 项目管理 → 对应项目 → 添加凭据 → JSON Web Token，粘贴公钥并保存。
+3. 回到插件配置，填写开发者 ID、项目 ID、凭据 ID。私钥字段保持空白，再保存。
+4. 输入 `/天气 广州` 进行实际联网验证。重载不会更换已保存的密钥。也可通过向导查看公钥或安全轮换密钥。
 
-### 方式 A：JWT（推荐，默认）
+已有 Ed25519 私钥的用户可以手动填写完整 PEM，插件沿用它而不生成新密钥。公钥可用 [官方教程](https://dev.qweather.com/docs/configuration/authentication/#json-web-token) 提供的方式生成。自动生成私钥保存在 AstrBot 的 `data/plugin_data/astrbot_plugin_get_weather/credentials/`，权限 0600；请妥善备份。日志只显示公钥，不显示私钥或 API Key。
 
-1. 在本地生成 Ed25519 密钥对。使用 [和风天气官方 JWT 工具](https://jwt.qweather.com/)（点击重新生成并保存私钥和公钥），或使用 OpenSSL 3+：
-
-   ```bash
-   openssl genpkey -algorithm ED25519 -out ed25519-private.pem
-   openssl pkey -in ed25519-private.pem -pubout -out ed25519-public.pem
-   ```
-
-2. [和风天气控制台](https://console.qweather.com/) → 项目管理 → 选择项目 → 添加凭据 → JSON Web Token。将 **公钥**（`ed25519-public.pem`）全部内容粘贴并保存。
-3. 将下列信息填入插件配置，认证方式选择 `jwt`：
-
-   | 配置项 | 哪里获取 |
-   | --- | --- |
-   | `jwt_developer_id` | 控制台「设置」中的开发者 ID（iss） |
-   | `jwt_project_id` | 项目管理中的项目 ID（sub） |
-   | `jwt_credential_id` | 新建 JWT 凭据的 ID（kid） |
-   | `jwt_private_key` | 本地私钥 PEM 的完整文本（包括 BEGIN/END 行） |
-
-4. 保存配置并输入 `/天气 广州`。插件自动使用 EdDSA 生成短期令牌，无需自行生成或刷新 JWT。请保持服务器时间正确。
-
-**只上传公钥到和风天气。私钥仅留在自己的 AstrBot 实例中；不要提交到 GitHub、截图或写入日志。** 向导生成的私钥保存在 AstrBot 的 `data/plugin_data/astrbot_plugin_get_weather/credentials/` 中，备份插件数据时应一并备份并保护。手动填写私钥时应清楚它仍由 AstrBot 配置文件保存。
-
-### 方式 B：API Key（简易兼容）
+### API Key（简易兼容）
 
 1. 控制台 → 项目管理 → 对应项目 → 添加凭据 → API KEY。
 2. 在插件中选择 `api_key`，填入 `qweather_api_key` 与 API Host；JWT 相关字段不用填写。

@@ -51,6 +51,19 @@ class Weather(Star):
             ):
                 context.register_web_api(prefix + path, handler, methods, desc)
 
+    async def initialize(self):
+        try:
+            public = await self.wizard.prepare_native()
+            if public and (public["created"] or not all(self.settings.get(k) for k in
+                    ("jwt_developer_id", "jwt_project_id", "jwt_credential_id"))):
+                self.logger.info("Weather JWT 公钥（复制完整 PEM 到和风天气控制台；私钥保存在服务器）：\n%s",
+                                 public["pem"].strip())
+                self.logger.info("Weather JWT：创建凭据后填写开发者、项目、凭据 ID，再保存并查询天气；自动生成密钥尚未联网验证。")
+        except WeatherError as exc:
+            self.logger.warning("Weather JWT 配置：%s", exc)
+        except Exception as exc:
+            self.logger.warning("Weather JWT 初始化失败 (%s)", type(exc).__name__)
+
     async def _wizard_call(self, action: str):
         headers = {"Cache-Control": "no-store"}
         username = request.username

@@ -133,3 +133,42 @@ class WizardTests(IsolatedAsyncioTestCase):
             await self.wizard.save(p,"admin")
         self.assertIsNone(self.wizard.state()["active"])
         self.assertEqual(self.wizard.state()["draft"]["id"],draft["id"])
+
+    async def test_native_setup_persists_key_and_reuses_draft(self):
+        self.assertIsNone(await self.wizard.prepare_native())
+        self.config["qweather_api_host"] = "qa.qweatherapi.com"
+        draft = (await self.wizard.generate(False))["draft"]
+        public = await self.wizard.prepare_native()
+        self.assertEqual(public["id"], draft["id"])
+        self.assertTrue(public["created"])
+        self.assertNotIn("PRIVATE KEY", json.dumps(public))
+        self.assertNotIn("PRIVATE KEY", json.dumps(self.config.saved))
+        self.assertFalse(self.wizard.draft_file.exists())
+        restarted = creds.CredentialWizard(self.config, self.directory)
+        again = await restarted.prepare_native()
+        self.assertEqual(again["pem"], public["pem"])
+        self.assertFalse(again["created"])
+        self.assertEqual(restarted._active_path(public["id"]).stat().st_mode & 0o777, 0o600)
+        self.config.update(jwt_developer_id="QTEST", jwt_project_id="project", jwt_credential_id="kid")
+        async with self.client(public) as client:
+            result = await weather.QWeather(restarted.effective_settings(), client).forecast("广州", 12)
+        self.assertTrue(result.hours)
+
+    async def test_native_api_mode_and_invalid_key_not_overwritten(self):
+        self.config.update(auth_mode="api_key", qweather_api_host="qa.qweatherapi.com")
+        self.assertIsNone(await self.wizard.prepare_native())
+        self.config.update(auth_mode="jwt", jwt_private_key="invalid")
+        with self.assertRaises(weather.WeatherError):
+            await self.wizard.prepare_native()
+        self.assertFalse(self.directory.exists())
+
+    async def test_native_generated_key_and_failed_persistence(self):
+        self.config["qweather_api_host"] = "qa.qweatherapi.com"
+        def fail(): raise OSError("disk unavailable")
+        self.config.save_config = fail
+        with self.assertRaisesRegex(weather.WeatherError, "保存"):
+            await self.wizard.prepare_native()
+        self.assertIsNone(self.wizard.state()["active"])
+        pending = self.wizard.state()["draft"]
+        self.config.save_config = lambda: None
+        self.assertEqual((await self.wizard.prepare_native())["id"], pending["id"])

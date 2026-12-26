@@ -32,8 +32,10 @@ const bridge={
  }
 };
 const document={documentElement:{dataset:{}},getElementById:id=>ids.get(id),createElement:id=>new Element(id),querySelector:q=>q.endsWith(":checked")?radios.find(r=>r.checked):radios.find(r=>q.includes('value="'+r.value+'"')),querySelectorAll:()=>[...ids.values(),...radios],execCommand:()=>false};
-const window={AstrBotPluginView:bridge};
-const ctx=vm.createContext({window,document,navigator:{clipboard:{writeText:async()=>{throw Error("sandbox")}}},setTimeout:()=>0,console,Promise,Error});
+const window={};
+const delayed=process.argv.includes("--delayed");
+if(!delayed)window.AstrBotPluginView=bridge;
+const ctx=vm.createContext({window,document,navigator:{clipboard:{writeText:async()=>{throw Error("sandbox")}}},setTimeout:(fn,ms)=>{if(ms===100){window.AstrBotPluginView=bridge;queueMicrotask(fn)}return 0},console,Promise,Error});
 vm.runInContext(html.split("<script>")[1].split("</script>")[0],ctx);
 const el=id=>ids.get(id),tick=()=>new Promise(resolve=>setImmediate(resolve));
 async function main(){

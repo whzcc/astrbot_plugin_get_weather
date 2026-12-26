@@ -58,9 +58,11 @@
 </section>
 </form>
 </main>
+<script src="/api/plugin/page/bridge-sdk.js"></script>
 <script>
 "use strict";
-const $=id=>document.getElementById(id), bridge=window.AstrBotPluginView;
+const $=id=>document.getElementById(id);
+let bridge;
 let current=null, keyMap={}, tested=false, busy=false, ready=false;
 const mode=()=>document.querySelector('input[name="mode"]:checked').value;
 function message(text,kind=""){ $("status").textContent=text; $("status").className="status "+kind; }
@@ -121,7 +123,11 @@ $("keyChoice").onchange=()=>{showKey();$("credential").value=$("keyChoice").valu
 $("form").addEventListener("input",invalidate);$("form").addEventListener("submit",e=>e.preventDefault());
 $("test").onclick=()=>run(async()=>{invalidate();message("正在测试连接…");const result=await bridge.apiPost("auth/test",payload());tested=true;message("连接成功："+result.place+"，已取得 "+result.hours+" 小时天气预报。","success")});
 $("save").onclick=()=>run(async()=>{if(!tested)return;const state=await bridge.apiPost("auth/save",payload());apply(state);message("配置已保存，立即生效。可返回聊天使用 /天气 广州。","success")});
-(async()=>{try{if(!bridge)throw new Error("请从 AstrBot 的插件详情页打开此配置向导。");
+(async()=>{try{
+ // AstrBot can inject its bridge after the page's own scripts.
+ for(let i=0;i<80&&!window.AstrBotPluginView;i++)await new Promise(resolve=>setTimeout(resolve,100));
+ bridge=window.AstrBotPluginView;
+ if(!bridge)throw new Error("未连接 AstrBot 页面，请从插件详情页重新打开，或使用原生配置页：JWT + API Host，保存后查看日志中的公钥。");
  const context=await Promise.race([bridge.ready(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("AstrBot 页面连接超时，请重新打开。")),8000))]);
  function theme(ctx){document.documentElement.dataset.theme=ctx?.theme==="dark"?"dark":"light"}
  theme(context);bridge.onContext?.(theme);

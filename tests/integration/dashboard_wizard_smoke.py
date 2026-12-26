@@ -35,7 +35,8 @@ async def main():
             assert view["target"]=="plugin_page" and view["name"]=="setup"
             asset=await c.get(view["content_path"])
             assert asset.status_code==200 and "天气服务配置" in asset.text and "AstrBotPluginView" in asset.text
-            print("PLUGIN PAGE DISCOVERY AND CONTENT PASSED",flush=True)
+            assert asset.text.index("bridge-sdk.js") < asset.text.index("let bridge;")
+            print("PLUGIN PAGE DISCOVERY, SDK ORDER AND CONTENT PASSED",flush=True)
             def safe(res):
                 if res.status_code!=200:raise AssertionError((res.status_code,res.text[:400]))
                 data=res.json()
@@ -44,7 +45,24 @@ async def main():
                 return data
             s=safe(await c.get(BASE+"state"))
             assert not s["active"] and not s["draft"],"Run only in a fresh isolated runtime"
-            s=safe(await c.post(BASE+"generate",json={"replace":False}))
+            update="/api/v1/plugins/config"
+            res=await c.put(update,json={"plugin_id":NAME,"config":{"auth_mode":"jwt","qweather_api_host":"qa.qweatherapi.com"}})
+            assert res.status_code==200,(res.status_code,res.text[:200])
+            plugin=next(s.star_cls for s in core.star_context.get_all_stars() if s.name==NAME)
+            state=safe(await c.get(BASE+"state"))
+            assert state["active"]["source"]=="managed"
+            original=state["active"]["id"]
+            assert not state["credential"] and not plugin.settings["jwt_private_key"]
+            res=await c.put(update,json={"plugin_id":NAME,"config":{"jwt_developer_id":"QTEST","jwt_project_id":"project","jwt_credential_id":"kid"}})
+            assert res.status_code==200,(res.status_code,res.text[:200])
+            plugin=next(s.star_cls for s in core.star_context.get_all_stars() if s.name==NAME)
+            state=safe(await c.get(BASE+"state"))
+            assert state["active"]["id"]==original and state["credential"]=="kid"
+            await plugin.client.aclose()
+            plugin.client=httpx.AsyncClient(transport=httpx.MockTransport(fixture))
+            assert (await plugin.wizard.test({"mode":"jwt","host":"qa.qweatherapi.com","developer":"QTEST","project":"project","credential":"kid","source":"active","key_id":original},plugin.client,"qa-admin"))["hours"]==1
+            print("NATIVE JWT FIRST SETUP, ID SAVE, AND KEY REUSE PASSED",flush=True)
+            s=safe(await c.post(BASE+"generate",json={"replace":True}))
             p={"mode":"jwt","host":"qa.qweatherapi.com","developer":"QTEST","project":"project","credential":"kid","source":"draft","key_id":s["draft"]["id"]}
             assert (await c.post(BASE+"save",json=p)).status_code==400
             result=safe(await c.post(BASE+"test",json=p))
@@ -58,6 +76,17 @@ async def main():
             s=safe(await c.post(BASE+"save",json=p))
             assert s["has_api_key"] and s["mode"]=="api_key"
             print("API KEY VALIDATED, SAVED, NOT RETURNED",flush=True)
+            # Real native configuration route merges fields and reloads plugin.
+            update = "/api/v1/plugins/config"
+            config = {"auth_mode":"jwt", "qweather_api_host":"qa.qweatherapi.com"}
+            # Reuse the previously verified key rather than silently rotate it.
+            res = await c.put(update,json={"plugin_id":NAME,"config":config})
+            assert res.status_code == 200, (res.status_code,res.text[:200])
+            fresh = next(s.star_cls for s in core.star_context.get_all_stars() if s.name==NAME)
+            assert fresh is not plugin
+            assert fresh.wizard.state()["active"]["id"] == s["active"]["id"]
+            assert "PRIVATE KEY" in fresh.wizard.effective_settings()["jwt_private_key"]
+            print("NATIVE CONFIG SAVE AND RELOAD PRESERVED MANAGED KEY",flush=True)
             print("DASHBOARD API SMOKE PASSED",flush=True)
     finally:
         await core.stop()

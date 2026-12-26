@@ -13,7 +13,7 @@
       "jwt",
       "api_key"
     ],
-    "hint": "JWT：填写下方四项；API Key：仅填写 API Key。不要同时使用两种认证。2027-01-01 起 API Key 有每日请求限制。"
+    "hint": "JWT：先填写 API Host 并保存，查看日志公钥，创建凭据后填写三个 ID 再保存。API Key：填写 Host 和 API Key。"
   },
   "qweather_api_key": {
     "type": "string",
@@ -43,7 +43,7 @@
     "type": "text",
     "description": "Ed25519 PEM 私钥（仅 JWT 模式）",
     "default": "",
-    "hint": "手动配置时粘贴完整 Ed25519 私钥 PEM，包括 BEGIN/END 行。使用认证向导时保持空白，私钥由服务器管理。"
+    "hint": "留空则由插件自动生成和管理密钥，保存后在日志复制公钥。已有手动密钥的用户可粘贴完整 Ed25519 私钥 PEM。"
   },
   "wake_msg": {
     "type": "string",
