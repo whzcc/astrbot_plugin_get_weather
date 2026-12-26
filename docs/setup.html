@@ -2,66 +2,108 @@
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>天气查询配置</title>
 <style>
-body{margin:auto;max-width:850px;padding:16px;color:#183246;font:17px/1.7 system-ui;overflow-wrap:anywhere}
-nav{display:grid;gap:8px}a{color:#075ba0}h1,h2,h3{line-height:1.4}h2{border-top:2px solid #cedde7;padding-top:22px;margin-top:42px;font-size:23px}h3{font-size:19px;margin:28px 0 4px}p{margin:6px 0 14px}code,nav{background:#eff5fa;padding:4px;border-radius:6px}nav{padding:14px}img{width:100%;border-radius:8px}small{display:block;text-align:right}
+body{margin:auto;max-width:660px;padding:16px;color:#183246;font:17px/1.7 system-ui;overflow-wrap:anywhere}
+nav{display:grid;gap:8px}a{color:#075ba0}h1,h2,h3{line-height:1.4}h2{border-top:2px solid #cedde7;padding-top:22px;margin-top:42px;font-size:23px}h3{font-size:19px;margin:28px 0 4px}p{margin:6px 0 14px}code,nav{background:#eff5fa;padding:4px;border-radius:6px}nav{padding:14px}img{display:block;width:100%;max-width:560px;margin:auto;border-radius:8px}small{display:block;text-align:right}
 </style>
 <body><h1 id="top">天气查询配置</h1><nav><a href="#a">插件视图配置 JWT（最推荐）</a><a href="#b">AstrBot 原生面板配置 JWT（推荐）</a><a href="#c">插件视图配置 API Key（和风天气不推荐）</a><a href="#d">AstrBot 原生面板配置 API Key（和风天气不推荐）</a></nav>
 <h2 id="a">插件视图配置 JWT（最推荐）</h2>
-<h3>1. 获取 API Host 和开发者 ID</h3><p>登录<a target="_blank" rel="noopener" href="https://console.qweather.com/setting">和风天气设置</a>，在「开发者信息」中复制 <strong>API Host</strong>（只复制域名），同时记下 <strong>开发者 ID</strong>。</p>
+<h3>1. 获取 API Host 和开发者 ID</h3><p>登录<a target="_blank" rel="noopener" href="https://console.qweather.com/setting">和风天气设置</a>，在「开发者信息」记下 <strong>开发者 ID</strong>，再复制自己的 <strong>API Host</strong>。只复制域名，图中均为示例。</p>
 <a href="fields.png" target="_blank" rel="noopener"><img src="fields.png" alt="获取 API Host 和开发者 ID"></a>
-<h3>2. 打开天气插件视图</h3><p>登录 AstrBot，进入「插件」，找到「天气查询 Weather」，点击显示器图标 ①「打开视图」。</p>
-<a href="entry.png" target="_blank" rel="noopener"><img src="entry.png" alt="打开天气插件视图"></a>
-<h3>3. 生成密钥对</h3><p>在「天气服务配置」中选 <strong>JWT</strong>，粘贴 API Host，点「生成密钥对」。</p>
+<h3>2. 打开插件视图</h3><p>登录 AstrBot，进入「插件」，找到「天气查询 Weather」，点显示器图标「打开视图」。</p>
+<a href="entry.png" target="_blank" rel="noopener"><img src="entry.png" alt="打开插件视图"></a>
+<h3>3. 生成密钥对</h3><p>选 <strong>JWT</strong>，粘贴 API Host，点「生成密钥对」。</p>
 <a href="wizard.png" target="_blank" rel="noopener"><img src="wizard.png" alt="生成密钥对"></a>
 <h3>4. 复制公钥</h3><p>点「复制公钥」，保留向导页面。</p>
 <a href="copy.png" target="_blank" rel="noopener"><img src="copy.png" alt="复制公钥"></a>
-<h3>5. 获取项目 ID</h3><p>打开<a target="_blank" rel="noopener" href="https://console.qweather.com/project?lang=zh">项目管理</a>，点击项目名称。如果还没有项目，先创建一个项目再打开。记下 <strong>项目 ID</strong>，在「凭据」下点「创建凭据」。</p>
-<a href="project.png" target="_blank" rel="noopener"><img src="project.png" alt="获取项目 ID"></a>
-<h3>6. 创建 JWT 凭据</h3><p>填写凭据名称，选择 <strong>JSON Web Token</strong>，在「上传公钥」粘贴刚复制的公钥。保留「启用全部API」即可。若选「指定API」，点「0个API」，勾选「GeoAPI」和「天气预报」，点「确认」。点「保存」，复制新凭据的 <strong>凭据 ID</strong>。</p>
-<a href="permissions.png" target="_blank" rel="noopener"><img src="permissions.png" alt="创建 JWT 凭据"></a>
-<h3>7. 填入三个 ID 并保存</h3><p>回到 AstrBot「天气服务配置」，依次填入 <strong>开发者 ID、项目 ID、凭据 ID</strong>。点「测试连接」，成功后点「保存配置」。</p>
-<a href="ids.png" target="_blank" rel="noopener"><img src="ids.png" alt="填入三个 ID 并保存"></a>
-<h3>8. 验证查询</h3><p>在机器人聊天窗口发送 <code>/天气 广州</code>，收到广州天气预报图即配置成功。</p>
+<h3>5. 打开项目</h3><p>在新标签页打开<a target="_blank" rel="noopener" href="https://console.qweather.com/project?lang=zh">和风天气项目管理</a>，点击项目名称。没有项目时先创建一个。</p>
+<a href="projects.png" target="_blank" rel="noopener"><img src="projects.png" alt="打开项目"></a>
+<h3>6. 创建凭据</h3><p>在「凭据」下点「创建凭据」。先别复制项目 ID，以免覆盖公钥。</p>
+<a href="project.png" target="_blank" rel="noopener"><img src="project.png" alt="创建凭据"></a>
+<h3>7. 填写凭据</h3><p>填写名称，选 <strong>JSON Web Token</strong>，在「上传公钥」粘贴刚复制的完整公钥。保留「启用全部API」可直接点「保存」。</p>
+<a href="permissions.png" target="_blank" rel="noopener"><img src="permissions.png" alt="填写凭据"></a>
+<h3>8. 仅选「指定API」时操作</h3><p>若已保存，跳过此步。否则点「0个API」，勾选 <strong>GeoAPI</strong> 和 <strong>天气预报</strong>，点「确认」后保存。</p>
+<a href="scope.png" target="_blank" rel="noopener"><img src="scope.png" alt="仅选「指定API」时操作"></a>
+<h3>9. 找到项目 ID 和凭据 ID</h3><p>在项目详情中找到 <strong>项目 ID</strong>，再找到刚创建的 JWT <strong>凭据 ID</strong>。保留页面，下一步逐项复制。</p>
+<a href="jwt-detail.png" target="_blank" rel="noopener"><img src="jwt-detail.png" alt="找到项目 ID 和凭据 ID"></a>
+<h3>10. 填入三个 ID</h3><p>回到向导，依次填入设置页的 <strong>开发者 ID</strong>、项目详情的 <strong>项目 ID</strong> 和新凭据的 <strong>凭据 ID</strong>。点「测试连接」。</p>
+<a href="ids.png" target="_blank" rel="noopener"><img src="ids.png" alt="填入三个 ID"></a>
+<h3>11. 保存配置</h3><p>看到「连接成功」后，点「保存配置」。</p>
+<a href="tested.png" target="_blank" rel="noopener"><img src="tested.png" alt="保存配置"></a>
+<h3>12. 确认保存成功</h3><p>看到「配置已保存」后即可关闭向导。</p>
+<a href="saved.png" target="_blank" rel="noopener"><img src="saved.png" alt="确认保存成功"></a>
+<h3>13. 验证查询</h3><p>在聊天窗口发送 <code>/天气 广州</code>，收到预报图即配置成功。下图使用模拟天气数据。</p>
+<a href="result.png" target="_blank" rel="noopener"><img src="result.png" alt="验证查询"></a>
 <small><a href="#top">返回目录 ↑</a></small>
 <h2 id="b">AstrBot 原生面板配置 JWT（推荐）</h2>
-<h3>1. 获取 API Host 和开发者 ID</h3><p>登录<a target="_blank" rel="noopener" href="https://console.qweather.com/setting">和风天气设置</a>，在「开发者信息」中复制 <strong>API Host</strong>（只复制域名），同时记下 <strong>开发者 ID</strong>。</p>
+<h3>1. 获取 API Host 和开发者 ID</h3><p>登录<a target="_blank" rel="noopener" href="https://console.qweather.com/setting">和风天气设置</a>，在「开发者信息」记下 <strong>开发者 ID</strong>，再复制自己的 <strong>API Host</strong>。只复制域名，图中均为示例。</p>
 <a href="fields.png" target="_blank" rel="noopener"><img src="fields.png" alt="获取 API Host 和开发者 ID"></a>
-<h3>2. 打开天气插件配置</h3><p>登录 AstrBot，进入「插件」，找到「天气查询 Weather」，点击蓝色按钮 ②「配置」。</p>
-<a href="entry.png" target="_blank" rel="noopener"><img src="entry.png" alt="打开天气插件配置"></a>
-<h3>3. 首次保存</h3><p>填入 API Host，身份认证方式选 <strong>jwt</strong>。三个 ID、私钥和 API Key 都留空，点「保存」。</p>
+<h3>2. 打开原生配置</h3><p>登录 AstrBot，进入「插件」，找到「天气查询 Weather」，点「配置」。</p>
+<a href="config.png" target="_blank" rel="noopener"><img src="config.png" alt="打开原生配置"></a>
+<h3>3. 首次保存</h3><p>粘贴 API Host，选择 <strong>jwt</strong>。三个 ID、私钥和 API Key 留空，点「保存」。</p>
 <a href="native.png" target="_blank" rel="noopener"><img src="native.png" alt="首次保存"></a>
-<h3>4. 从日志复制公钥</h3><p>打开 AstrBot「日志」，搜索 <code>Weather JWT 公钥</code>。复制从 <code>-----BEGIN PUBLIC KEY-----</code> 到 <code>-----END PUBLIC KEY-----</code> 的完整三行，包含首尾两行。</p>
-<a href="log.png" target="_blank" rel="noopener"><img src="log.png" alt="从日志复制公钥"></a>
-<h3>5. 获取项目 ID</h3><p>打开<a target="_blank" rel="noopener" href="https://console.qweather.com/project?lang=zh">项目管理</a>，点击项目名称。如果还没有项目，先创建一个项目再打开。记下 <strong>项目 ID</strong>，在「凭据」下点「创建凭据」。</p>
-<a href="project.png" target="_blank" rel="noopener"><img src="project.png" alt="获取项目 ID"></a>
-<h3>6. 创建 JWT 凭据</h3><p>填写凭据名称，选择 <strong>JSON Web Token</strong>，在「上传公钥」粘贴刚复制的公钥。保留「启用全部API」即可。若选「指定API」，点「0个API」，勾选「GeoAPI」和「天气预报」，点「确认」。点「保存」，复制新凭据的 <strong>凭据 ID</strong>。</p>
-<a href="permissions.png" target="_blank" rel="noopener"><img src="permissions.png" alt="创建 JWT 凭据"></a>
-<h3>7. 填入三个 ID 并保存</h3><p>重新打开 AstrBot 天气插件的「配置」，依次填入 <strong>开发者 ID、项目 ID、凭据 ID</strong>。私钥继续留空，再点一次「保存」。</p>
-<a href="refill.png" target="_blank" rel="noopener"><img src="refill.png" alt="填入三个 ID 并保存"></a>
-<h3>8. 验证查询</h3><p>在机器人聊天窗口发送 <code>/天气 广州</code>，收到广州天气预报图即配置成功。</p>
+<h3>4. 复制公钥</h3><p>在 AstrBot「日志」搜索 <code>Weather JWT 公钥</code>。从 <code>-----BEGIN PUBLIC KEY-----</code> 复制到 <code>-----END PUBLIC KEY-----</code>，包含首尾两行。</p>
+<a href="log.png" target="_blank" rel="noopener"><img src="log.png" alt="复制公钥"></a>
+<h3>5. 打开项目</h3><p>在新标签页打开<a target="_blank" rel="noopener" href="https://console.qweather.com/project?lang=zh">和风天气项目管理</a>，点击项目名称。没有项目时先创建一个。</p>
+<a href="projects.png" target="_blank" rel="noopener"><img src="projects.png" alt="打开项目"></a>
+<h3>6. 创建凭据</h3><p>在「凭据」下点「创建凭据」。先别复制项目 ID，以免覆盖公钥。</p>
+<a href="project.png" target="_blank" rel="noopener"><img src="project.png" alt="创建凭据"></a>
+<h3>7. 填写凭据</h3><p>填写名称，选 <strong>JSON Web Token</strong>，在「上传公钥」粘贴刚复制的完整公钥。保留「启用全部API」可直接点「保存」。</p>
+<a href="permissions.png" target="_blank" rel="noopener"><img src="permissions.png" alt="填写凭据"></a>
+<h3>8. 仅选「指定API」时操作</h3><p>若已保存，跳过此步。否则点「0个API」，勾选 <strong>GeoAPI</strong> 和 <strong>天气预报</strong>，点「确认」后保存。</p>
+<a href="scope.png" target="_blank" rel="noopener"><img src="scope.png" alt="仅选「指定API」时操作"></a>
+<h3>9. 找到项目 ID 和凭据 ID</h3><p>在项目详情中找到 <strong>项目 ID</strong>，再找到刚创建的 JWT <strong>凭据 ID</strong>。保留页面，下一步逐项复制。</p>
+<a href="jwt-detail.png" target="_blank" rel="noopener"><img src="jwt-detail.png" alt="找到项目 ID 和凭据 ID"></a>
+<h3>10. 填入三个 ID</h3><p>重新打开 AstrBot 天气插件的「配置」，依次填入设置页的 <strong>开发者 ID</strong>、项目详情的 <strong>项目 ID</strong> 和新凭据的 <strong>凭据 ID</strong>。私钥和 API Key 留空，再点「保存」。</p>
+<a href="refill.png" target="_blank" rel="noopener"><img src="refill.png" alt="填入三个 ID"></a>
+<h3>11. 验证查询</h3><p>在聊天窗口发送 <code>/天气 广州</code>，收到预报图即配置成功。下图使用模拟天气数据。</p>
+<a href="result.png" target="_blank" rel="noopener"><img src="result.png" alt="验证查询"></a>
 <small><a href="#top">返回目录 ↑</a></small>
 <h2 id="c">插件视图配置 API Key（和风天气不推荐）</h2>
-<h3>1. 获取 API Host</h3><p>登录<a target="_blank" rel="noopener" href="https://console.qweather.com/setting">和风天气设置</a>，在「开发者信息」中复制 <strong>API Host</strong>（只复制域名）。</p>
-<a href="fields.png" target="_blank" rel="noopener"><img src="fields.png" alt="获取 API Host"></a>
-<h3>2. 打开和风天气项目</h3><p>打开<a target="_blank" rel="noopener" href="https://console.qweather.com/project?lang=zh">项目管理</a>，点击项目名称。如果还没有项目，先创建一个项目再打开。在「凭据」下点「创建凭据」，项目 ID 无需填写。</p>
-<h3>3. 获取 API Key</h3><p>填写凭据名称，选择 <strong>API KEY</strong>。保留「启用全部API」即可。若选「指定API」，点「0个API」，勾选「GeoAPI」和「天气预报」，点「确认」。点「保存」，复制 <strong>API Key 密钥值</strong>，不要复制凭据 ID。</p>
-<a href="key.png" target="_blank" rel="noopener"><img src="key.png" alt="获取 API Key"></a>
-<h3>4. 打开天气插件视图</h3><p>登录 AstrBot，进入「插件」，找到「天气查询 Weather」，点击显示器图标 ①「打开视图」。</p>
-<a href="entry.png" target="_blank" rel="noopener"><img src="entry.png" alt="打开天气插件视图"></a>
-<h3>5. 填写并保存</h3><p>在「天气服务配置」中选 <strong>API Key</strong>，填入 API Host 和 API Key。点「测试连接」，成功后点「保存配置」。</p>
-<a href="api.png" target="_blank" rel="noopener"><img src="api.png" alt="填写并保存"></a>
-<h3>6. 验证查询</h3><p>在机器人聊天窗口发送 <code>/天气 广州</code>，收到广州天气预报图即配置成功。</p>
+<h3>1. 获取 API Host</h3><p>登录<a target="_blank" rel="noopener" href="https://console.qweather.com/setting">和风天气设置</a>，在「开发者信息」复制自己的 <strong>API Host</strong>。只复制域名，图中均为示例。</p>
+<a href="host.png" target="_blank" rel="noopener"><img src="host.png" alt="获取 API Host"></a>
+<h3>2. 打开插件视图</h3><p>登录 AstrBot，进入「插件」，找到「天气查询 Weather」，点显示器图标「打开视图」。</p>
+<a href="entry.png" target="_blank" rel="noopener"><img src="entry.png" alt="打开插件视图"></a>
+<h3>3. 填入 API Host</h3><p>选 <strong>API Key</strong>，粘贴 API Host。先不要保存，保留这个页面。</p>
+<a href="api-host.png" target="_blank" rel="noopener"><img src="api-host.png" alt="填入 API Host"></a>
+<h3>4. 打开项目</h3><p>在新标签页打开<a target="_blank" rel="noopener" href="https://console.qweather.com/project?lang=zh">和风天气项目管理</a>，点击项目名称。没有项目时先创建一个。</p>
+<a href="projects.png" target="_blank" rel="noopener"><img src="projects.png" alt="打开项目"></a>
+<h3>5. 创建凭据</h3><p>在「凭据」下点「创建凭据」。</p>
+<a href="project.png" target="_blank" rel="noopener"><img src="project.png" alt="创建凭据"></a>
+<h3>6. 填写凭据</h3><p>填写名称，选 <strong>API KEY</strong>。保留「启用全部API」可直接点「保存」。</p>
+<a href="key.png" target="_blank" rel="noopener"><img src="key.png" alt="填写凭据"></a>
+<h3>7. 仅选「指定API」时操作</h3><p>若已保存，跳过此步。否则点「0个API」，勾选 <strong>GeoAPI</strong> 和 <strong>天气预报</strong>，点「确认」后保存。</p>
+<a href="scope.png" target="_blank" rel="noopener"><img src="scope.png" alt="仅选「指定API」时操作"></a>
+<h3>8. 复制密钥</h3><p>找到新凭据的 <strong>API Key</strong>，复制密钥值。凭据 ID 无需填写。</p>
+<a href="key-detail.png" target="_blank" rel="noopener"><img src="key-detail.png" alt="复制密钥"></a>
+<h3>9. 填入 API Key</h3><p>回到向导，粘贴 API Key，点「测试连接」。</p>
+<a href="api.png" target="_blank" rel="noopener"><img src="api.png" alt="填入 API Key"></a>
+<h3>10. 保存配置</h3><p>看到「连接成功」后，点「保存配置」。</p>
+<a href="tested.png" target="_blank" rel="noopener"><img src="tested.png" alt="保存配置"></a>
+<h3>11. 确认保存成功</h3><p>看到「配置已保存」后即可关闭向导。</p>
+<a href="saved.png" target="_blank" rel="noopener"><img src="saved.png" alt="确认保存成功"></a>
+<h3>12. 验证查询</h3><p>在聊天窗口发送 <code>/天气 广州</code>，收到预报图即配置成功。下图使用模拟天气数据。</p>
+<a href="result.png" target="_blank" rel="noopener"><img src="result.png" alt="验证查询"></a>
 <small><a href="#top">返回目录 ↑</a></small>
 <h2 id="d">AstrBot 原生面板配置 API Key（和风天气不推荐）</h2>
-<h3>1. 获取 API Host</h3><p>登录<a target="_blank" rel="noopener" href="https://console.qweather.com/setting">和风天气设置</a>，在「开发者信息」中复制 <strong>API Host</strong>（只复制域名）。</p>
-<a href="fields.png" target="_blank" rel="noopener"><img src="fields.png" alt="获取 API Host"></a>
-<h3>2. 打开和风天气项目</h3><p>打开<a target="_blank" rel="noopener" href="https://console.qweather.com/project?lang=zh">项目管理</a>，点击项目名称。如果还没有项目，先创建一个项目再打开。在「凭据」下点「创建凭据」，项目 ID 无需填写。</p>
-<h3>3. 获取 API Key</h3><p>填写凭据名称，选择 <strong>API KEY</strong>。保留「启用全部API」即可。若选「指定API」，点「0个API」，勾选「GeoAPI」和「天气预报」，点「确认」。点「保存」，复制 <strong>API Key 密钥值</strong>，不要复制凭据 ID。</p>
-<a href="key.png" target="_blank" rel="noopener"><img src="key.png" alt="获取 API Key"></a>
-<h3>4. 打开天气插件配置</h3><p>登录 AstrBot，进入「插件」，找到「天气查询 Weather」，点击蓝色按钮 ②「配置」。</p>
-<a href="entry.png" target="_blank" rel="noopener"><img src="entry.png" alt="打开天气插件配置"></a>
-<h3>5. 填写并保存</h3><p>填入 API Host，身份认证方式选 <strong>api_key</strong>，粘贴 API Key。JWT 相关项留空，点「保存」。</p>
-<a href="direct.png" target="_blank" rel="noopener"><img src="direct.png" alt="填写并保存"></a>
-<h3>6. 验证查询</h3><p>在机器人聊天窗口发送 <code>/天气 广州</code>，收到广州天气预报图即配置成功。</p>
+<h3>1. 获取 API Host</h3><p>登录<a target="_blank" rel="noopener" href="https://console.qweather.com/setting">和风天气设置</a>，在「开发者信息」复制自己的 <strong>API Host</strong>。只复制域名，图中均为示例。</p>
+<a href="host.png" target="_blank" rel="noopener"><img src="host.png" alt="获取 API Host"></a>
+<h3>2. 打开原生配置</h3><p>登录 AstrBot，进入「插件」，找到「天气查询 Weather」，点「配置」。</p>
+<a href="config.png" target="_blank" rel="noopener"><img src="config.png" alt="打开原生配置"></a>
+<h3>3. 填入 API Host</h3><p>粘贴 API Host，身份认证方式选 <strong>api_key</strong>。先不要保存，保留这个页面。</p>
+<a href="direct-host.png" target="_blank" rel="noopener"><img src="direct-host.png" alt="填入 API Host"></a>
+<h3>4. 打开项目</h3><p>在新标签页打开<a target="_blank" rel="noopener" href="https://console.qweather.com/project?lang=zh">和风天气项目管理</a>，点击项目名称。没有项目时先创建一个。</p>
+<a href="projects.png" target="_blank" rel="noopener"><img src="projects.png" alt="打开项目"></a>
+<h3>5. 创建凭据</h3><p>在「凭据」下点「创建凭据」。</p>
+<a href="project.png" target="_blank" rel="noopener"><img src="project.png" alt="创建凭据"></a>
+<h3>6. 填写凭据</h3><p>填写名称，选 <strong>API KEY</strong>。保留「启用全部API」可直接点「保存」。</p>
+<a href="key.png" target="_blank" rel="noopener"><img src="key.png" alt="填写凭据"></a>
+<h3>7. 仅选「指定API」时操作</h3><p>若已保存，跳过此步。否则点「0个API」，勾选 <strong>GeoAPI</strong> 和 <strong>天气预报</strong>，点「确认」后保存。</p>
+<a href="scope.png" target="_blank" rel="noopener"><img src="scope.png" alt="仅选「指定API」时操作"></a>
+<h3>8. 复制密钥</h3><p>找到新凭据的 <strong>API Key</strong>，复制密钥值。凭据 ID 无需填写。</p>
+<a href="key-detail.png" target="_blank" rel="noopener"><img src="key-detail.png" alt="复制密钥"></a>
+<h3>9. 填入 API Key</h3><p>回到原生配置，三个 JWT ID 和私钥留空，在 API Key 栏粘贴密钥值，点「保存」。</p>
+<a href="direct.png" target="_blank" rel="noopener"><img src="direct.png" alt="填入 API Key"></a>
+<h3>10. 验证查询</h3><p>在聊天窗口发送 <code>/天气 广州</code>，收到预报图即配置成功。下图使用模拟天气数据。</p>
+<a href="result.png" target="_blank" rel="noopener"><img src="result.png" alt="验证查询"></a>
 <small><a href="#top">返回目录 ↑</a></small>
 </body></html>
