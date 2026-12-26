@@ -16,9 +16,15 @@ from PIL import Image, ImageDraw, ImageFont
 
 class WeatherError(Exception):
     """An actionable, credential-free error."""
+    def __init__(self, message, detail=""):
+        super().__init__(message)
+        self.detail = detail or message
+
 
 
 def normalize_host(value: str) -> str:
+    if not value.strip():
+        raise WeatherError("请管理员配置和风天气专属 HTTPS API Host。")
     try:
         url = urlsplit(value.strip() if "://" in value else "https://" + value.strip())
         host, port = url.hostname or "", url.port
@@ -39,6 +45,11 @@ def auth_headers(config: dict) -> dict:
     if mode not in ("jwt", "api_key"):
         raise WeatherError("认证方式无效，请在插件配置中选择 jwt 或 api_key。")
     if mode == "jwt":
+        missing = [k for k in ("jwt_credential_id", "jwt_developer_id", "jwt_project_id", "jwt_private_key")
+                   if not str(config.get(k) or "").strip()]
+        if missing:
+            raise WeatherError("JWT 配置错误，尚未完成。请管理员查看日志公钥并完成凭据注册。",
+                               "缺少字段 " + ", ".join(missing))
         try:
             import jwt
             now = int(time.time())
@@ -72,6 +83,7 @@ class Hour:
     condition: str
     code: str
     rain: float | None
+    details: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -79,6 +91,62 @@ class Forecast:
     place: str
     hours: tuple[Hour, ...]
     attribution: tuple[str, ...]
+    updated: str = ""
+
+
+def number(value, low=-math.inf, high=math.inf):
+    if isinstance(value, bool):
+        return None
+    try:
+        n = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return n if math.isfinite(n) and low <= n <= high else None
+
+
+def hourly_details(row):
+    def measure(obj, unit, low=0):
+        if isinstance(obj, dict) and obj.get("unit") == unit:
+            n = number(obj.get("value"), low)
+            if n is not None:
+                return f"{n:g}"
+        return "-"
+
+    def percent(value):
+        n = number(value, 0, 1)
+        return "-" if n is None else f"{100*n:g}"
+
+    wind = row.get("wind")
+    wind = wind if isinstance(wind, dict) else {}
+    direction = wind.get("direction")
+    direction = direction if isinstance(direction, dict) else {}
+    compass = str(direction.get("compass", "")).upper()
+    if compass not in "N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW".split():
+        degree = number(direction.get("degree"), 0, 360)
+        compass = "-" if degree is None else f"{degree:g}°"
+    precip = row.get("precipitation")
+    return (measure(row.get("feelsLike"), "°C", -math.inf), percent(row.get("humidity")),
+            compass, measure(wind.get("speed"), "m/s"),
+            measure(precip.get("amount") if isinstance(precip, dict) else None, "mm"),
+            measure(row.get("pressure"), "hPa"), measure(row.get("visibility"), "m"),
+            percent(row.get("cloudCover")))
+
+
+def tool_forecast(forecast):
+    labels = ("体感°C", "相对湿度%", "风向", "风速m/s", "降水量mm", "海平面气压hPa", "能见度m", "云量%")
+    rows = forecast.hours
+    cols = [i for i in range(len(labels)) if any(r.details and r.details[i] != "-" for r in rows)]
+    lines = [f"{forecast.place}，当地时间，未来 {len(rows)} 小时，来源：和风天气。",
+             "只依据表中数据回答。缺列或 - 表示未知，不可推算或编造。区分预报和建议，概率不是保证。"]
+    if forecast.updated:
+        lines.append("数据更新时间 " + forecast.updated)
+    lines.append("|".join(["时间", "气温", "天气", "降水概率"] + [labels[i] for i in cols]))
+    for row in rows:
+        rain = "-" if row.rain is None else f"{100*row.rain:g}%"
+        lines.append("|".join([row.clock, f"{row.temp:.1f}°C", row.condition, rain] +
+                              [row.details[i] if row.details else "-" for i in cols]))
+    return "\n".join(lines + list(forecast.attribution))
+
 
 
 def parse_query(value: str) -> tuple[str, int]:
@@ -98,18 +166,31 @@ def parse_forecast(place: str, data: dict, count: int) -> Forecast:
             if not math.isfinite(temp) or row["temperature"]["unit"] != "°C":
                 raise ValueError("temperature")
             condition = row.get("condition") or {}
-            rain = (row.get("precipitation") or {}).get("probability")
-            rain = float(rain) if rain is not None else None
-            if rain is not None and not 0 <= rain <= 1:
-                rain = None
+            precip = row.get("precipitation")
+            rain = number(precip.get("probability"), 0, 1) if isinstance(precip, dict) else None
             hours.append(Hour(dt.strftime("%m-%d %H:%M"), temp,
-                              str(condition.get("text") or "未知"), str(condition.get("code") or ""), rain))
+                              str(condition.get("text") or "未知"), str(condition.get("code") or ""), rain, hourly_details(row)))
         if not hours:
             raise ValueError("empty")
         attr = data.get("metadata", {}).get("attributions", [])
-        return Forecast(place, tuple(hours), tuple(str(a) for a in attr if isinstance(a, str)))
+        updated = data.get("metadata", {}).get("updateTime") or data.get("updateTime")
+        try:
+            updated = datetime.fromisoformat(updated).isoformat()
+        except (TypeError, ValueError):
+            updated = ""
+        return Forecast(place, tuple(hours), tuple(str(a) for a in attr if isinstance(a, str)), updated)
     except (KeyError, TypeError, ValueError, IndexError, AttributeError):
         raise WeatherError("和风天气返回了无法识别的预报数据。") from None
+
+
+def check_status(code, path):
+    endpoint = "GeoAPI" if path.startswith("/geo/") else "Hourly"
+    if str(code) in ("401", "403"):
+        raise WeatherError("和风天气认证失败，请管理员检查凭据、项目权限及服务器时间。",
+                           f"{endpoint} {code}，核对专属 Host、凭据、项目权限及 JWT 时钟")
+    if str(code) in ("402", "429"):
+        raise WeatherError("和风天气达到用量或频率限额，请稍后重试。",
+                           f"{endpoint} {code}，检查余额、配额和调用频率")
 
 
 class QWeather:
@@ -121,14 +202,12 @@ class QWeather:
         headers = auth_headers(self.config)
         try:
             response = await self.client.get(host + path, params=params, headers=headers)
-            if response.status_code in (401, 403):
-                raise WeatherError("和风天气认证失败，请检查 API Host、凭据及项目权限。")
-            if response.status_code == 429:
-                raise WeatherError("和风天气请求达到限额，请稍后重试。")
+            check_status(response.status_code, path)
             response.raise_for_status()
             data = response.json()
             if not isinstance(data, dict):
                 raise ValueError("invalid response")
+            check_status(data.get("code", 200), path)
             if str(data.get("code", "200")) != "200":
                 raise WeatherError("和风天气未返回有效结果，请检查地名或服务权限。")
             return data

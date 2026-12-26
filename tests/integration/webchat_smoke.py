@@ -51,6 +51,14 @@ async def main():
         expect(await chat(guess), "已经猜过")
         expect(await chat("AB"), "5 个英文字母")
         expect(await chat(game.answer), "恭喜猜中", True)
+        expect(await chat("/猜单词 重开 3"), "开始 3 字母")
+        before=next(iter(w.sessions.values()))[0]
+        expect(await chat("/猜单词 重开 99"), "该长度暂无词库")
+        assert next(iter(w.sessions.values()))[0] is before
+        expect(await chat("/猜单词 重开"), "开始 3 字母")
+        assert next(iter(w.sessions.values()))[0].answer != before.answer
+        expect(await chat("/猜单词 重开 4"), "开始 4 字母")
+        expect(await chat("/猜单词 结束"), "游戏结束")
         expect(await chat("/猜单词 45"), "开始 45 字母")
         game=next(iter(w.sessions.values()))[0]
         expect(await chat(game.answer), "恭喜猜中", True)

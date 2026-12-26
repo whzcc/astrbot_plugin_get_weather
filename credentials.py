@@ -73,7 +73,7 @@ class CredentialWizard:
             _load_key(pem)
             return pem
         except (OSError, UnicodeError):
-            raise WeatherError("服务器密钥文件无法读取，请检查插件数据目录或重新生成。") from None
+            raise WeatherError("服务器密钥文件无法读取，请管理员检查权限、恢复密钥备份或重新创建凭据。") from None
 
     def effective_settings(self) -> dict:
         snapshot = dict(self.config)

@@ -12,9 +12,11 @@ from astrbot.api.web import request, json_response, error_response
 from astrbot.core.star.filter.command import GreedyStr
 
 from .credentials import CredentialWizard
-from .weather import QWeather, WeatherError, parse_query, render_forecast
+from .weather import QWeather, WeatherError, parse_query, render_forecast, tool_forecast
 
 CLAIM = "whzc.weather.handled"
+FAILURE = ("和风天气查询失败，本次无有效预报。请向用户说明失败原因，不得用记忆或推测补齐。"
+           "若另用其他工具，必须单独注明真实来源，不得冒充和风天气或虚构逐小时数据。")
 TOOL_CACHE = "whzc.weather.tool_cache"
 
 _active = None
@@ -129,19 +131,19 @@ class Weather(Star):
 
     @filter.llm_tool(name="whzc_weather_forecast")
     async def weather_tool(self, event: AstrMessageEvent, location: str, hours: int = 12) -> str:
-        """查询指定地点的真实逐小时天气预报。仅在用户有天气查询意图时调用，地点不明时先询问。需要明天数据时至少查询48小时。返回逐小时数据供模型准确回答。
+        """查询指定地点的真实逐小时天气预报。仅在用户有天气查询意图时调用，地点不明时先询问。需要明天数据时至少查询48小时。只引用返回字段，缺失时说明无法判断，严禁臆测风力等信息。区分客观预报与建议。失败须说明并单独标注备用来源。
         
         Args:
             location(string): 城市、区县或地点名称
             hours(number): 预报时长，12、24、48、72、168 小时之一，默认12
         """
         if not self.settings.get("enable_llm_tool", True):
-            return "天气工具已被管理员关闭。"
+            return FAILURE + " 天气工具已被管理员关闭。"
         if event.get_extra(CLAIM):
             return "本条消息已由天气指令或消息监听处理，请勿重复查询。"
         try:
             if not isinstance(location, str) or isinstance(hours, bool) or not isinstance(hours, (int, float)) or hours not in (12, 24, 48, 72, 168):
-                return "参数无效，请提供地名和支持的预报时长。"
+                return FAILURE + " 参数无效，请提供地名和支持的预报时长。"
             key = (location.strip().casefold(), int(hours))
             cache = event.get_extra(TOOL_CACHE) or {}
             if key in cache:
@@ -154,21 +156,16 @@ class Weather(Star):
                     await event.send(MessageChain(chain=[Plain("数据来源：和风天气" + ("\n" + "\n".join(forecast.attribution) if forecast.attribution else "")), Image.fromBytes(data)]))
                 except Exception as exc:
                     self.logger.warning("Weather: image send unavailable (%s)", type(exc).__name__)
-            lines = [f"{forecast.place}，当地时间，未来 {len(forecast.hours)} 小时，来源：和风天气。"]
-            for row in forecast.hours:
-                rain = "未知" if row.rain is None else f"{row.rain:.0%}"
-                lines.append(f"{row.clock} {row.temp:.1f}°C {row.condition} 降水概率 {rain}")
-            lines.extend(forecast.attribution)
-            result = "\n".join(lines)
+            result = tool_forecast(forecast)
             cache[key] = result
             event.set_extra(TOOL_CACHE, cache)
             return result
         except WeatherError as exc:
-            self.logger.warning("Weather tool: %s", exc)
-            return str(exc)
+            self.logger.warning("Weather tool: %s", exc.detail)
+            return FAILURE + " 原因：" + str(exc)
         except Exception as exc:
             self.logger.error("Weather tool: failure (%s)", type(exc).__name__)
-            return "天气服务暂时不可用，请勿编造天气数据。"
+            return FAILURE + " 天气服务暂时不可用。"
 
     def _should_listen(self, event):
         if not self.settings.get("enable_event_listener", False) or event.get_extra(CLAIM):
@@ -234,7 +231,7 @@ class Weather(Star):
                 rows = "\n".join(f"{r.clock} {r.temp:.1f}°C {r.condition}" for r in forecast.hours[:24])
                 yield event.plain_result(text + ("\n图片无法生成，仅展示前24小时：" if len(forecast.hours) > 24 else "\n图片无法生成，文字预报：") + "\n" + rows)
         except WeatherError as exc:
-            self.logger.warning("Weather: %s", exc)
+            self.logger.warning("Weather: %s", exc.detail)
             yield event.plain_result(str(exc))
         except Exception as exc:
             self.logger.error("Weather: forecast/render failure (%s)", type(exc).__name__)

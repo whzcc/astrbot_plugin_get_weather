@@ -69,3 +69,12 @@ class FrameworkTest(IsolatedAsyncioTestCase):
         self.assertEqual(len(calls),2)
         self.assertEqual(event.send.await_count,1)
         self.assertIn("参数无效",await plugin.weather_tool(event,"广州",True))
+
+    async def test_failure_grounding(self):
+        plugin=m.Weather(None,{})
+        self.addAsyncCleanup(plugin.terminate)
+        event=Event("天气")
+        result=await plugin.weather_tool(event,"广州")
+        for term in ("API Host","单独注明","无有效预报"):
+            self.assertIn(term,result)
+        event.send.assert_not_awaited()

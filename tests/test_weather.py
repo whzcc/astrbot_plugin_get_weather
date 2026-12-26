@@ -74,3 +74,30 @@ class WeatherTest(unittest.IsolatedAsyncioTestCase):
         async with httpx.AsyncClient(transport=httpx.MockTransport(lambda req:httpx.Response(401))) as client:
             with self.assertRaisesRegex(WeatherError,"认证"):
                 await QWeather({"qweather_api_host":"x.qweatherapi.com","qweather_api_key":"secret"},client).forecast("广州")
+
+    def test_optional_columns(self):
+        from weather import tool_forecast
+        row=dict(ROW,feelsLike={"value":8,"unit":"°C"},humidity=.72,cloudCover=0,
+                 wind={"direction":{"compass":"sw"},"speed":{"value":3.2,"unit":"m/s"}},
+                 precipitation={"amount":{"value":0,"unit":"mm"},"probability":0},
+                 pressure={"value":1000,"unit":"hPa"},visibility={"value":8000,"unit":"m"})
+        data={"hours":[row,ROW],"metadata":{"updateTime":"2026-12-25T20:00Z"}}
+        result=tool_forecast(parse_forecast("广州",data,12))
+        self.assertIn("0%|8|72|SW|3.2|0|1000|8000|0",result)
+        self.assertIn("更新时间",result)
+        self.assertIn("10%|-|-|-|-|-|-|-|-",result)
+        invalid=dict(ROW,wind={"speed":{"value":10,"unit":"km/h"}},humidity=2,cloudCover=float("nan"))
+        result=tool_forecast(parse_forecast("广州",{"hours":[invalid]*168},168))
+        for label in ("湿度","风速","云量","更新时间"):
+            self.assertNotIn(label,result)
+        self.assertEqual(result.count("12-25 22:00"),168)
+
+    async def test_status_and_timeout(self):
+        for code,msg in [(403,"认证失败"),(402,"限额"),(429,"限额"),(200,"认证失败")]:
+            async with httpx.AsyncClient(transport=httpx.MockTransport(lambda r:httpx.Response(code,json={"code":"401"}))) as client:
+                with self.assertRaisesRegex(WeatherError,msg):
+                    await QWeather({"qweather_api_host":"a.qweatherapi.com","qweather_api_key":"test"},client).forecast("广州")
+        def timeout(r): raise httpx.ReadTimeout("timeout")
+        async with httpx.AsyncClient(transport=httpx.MockTransport(timeout)) as client:
+            with self.assertRaisesRegex(WeatherError,"超时"):
+                await QWeather({"qweather_api_host":"a.qweatherapi.com","qweather_api_key":"test"},client).forecast("广州")
