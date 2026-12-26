@@ -38,15 +38,15 @@
 </div>
 </section>
 <section id="jwtFields">
-<h2>2. 填写 JWT 凭据</h2><p>打开项目管理，选择或创建项目，记下项目 ID。点击「添加凭据」，选择 JSON Web Token，填写名称并粘贴完整公钥。保存后复制凭据 ID，回到这里填入三项。</p>
+<h2>2. 填写 JWT 凭据</h2><p>打开项目管理，选择或创建项目，记下项目 ID。点击「创建凭据」，选择 JSON Web Token，填写名称并粘贴完整公钥。确认已启用 GeoAPI 和天气预报，保存后复制凭据 ID，回到这里填入三项。</p>
 <div class="fields">
-<div><label for="developer">开发者 ID</label><input id="developer" placeholder="Q 开头" autocomplete="off" spellcheck="false"><p class="hint">控制台 → 设置</p></div>
+<div><label for="developer">开发者 ID</label><input id="developer" placeholder="Q 开头" autocomplete="off" spellcheck="false"><p class="hint">控制台 → 设置 → 开发者信息</p></div>
 <div><label for="project">项目 ID</label><input id="project" autocomplete="off" spellcheck="false"><p class="hint">控制台 → 项目管理</p></div>
 <div class="full"><label for="credential">凭据 ID</label><input id="credential" autocomplete="off" spellcheck="false"><p class="hint">新建 JWT 凭据的 ID，而非名称。</p></div>
 </div>
 </section>
 <section id="apiPanel" hidden>
-<h2>API Key 凭据</h2><p>控制台 → 项目管理 → 添加凭据 → API KEY。</p>
+<h2>API Key 凭据</h2><p>控制台 → 项目管理 → 创建凭据 → API KEY。确认已启用 GeoAPI 和天气预报，保存并复制密钥值。</p>
 <label for="apiKey">API Key</label><input id="apiKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="请输入 API Key">
 <p class="hint" id="apiHint">粘贴 API Key 的值，不要填凭据 ID。和风天气优先推荐 JWT，API Key 可能受到每日请求量限制。</p>
 <label for="consoleUrlApi">和风天气项目管理（在新标签页打开）</label><div class="row"><input id="consoleUrlApi" style="flex:1" readonly value="https://console.qweather.com/project?lang=zh"><button id="copyConsoleApi" type="button">复制网址</button></div>

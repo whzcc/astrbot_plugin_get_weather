@@ -13,9 +13,9 @@
 
 ## 先找到设置和项目管理
 
-1. 登录[和风天气 → 设置](https://console.qweather.com/setting)。复制自己的 **API Host**，只取域名，不带路径。使用 JWT 时再记下 **开发者 ID**（以 Q 开头）。
-2. 打开[和风天气 → 项目管理](https://console.qweather.com/project?lang=zh)。有项目就点开它。没有则点「创建项目」，按页面提示取名并保存，再进入这个项目。
-3. 使用 JWT 时，记下 **项目 ID**。等 AstrBot 生成公钥后，再在这个项目内添加凭据。使用 API Key 可以直接添加凭据。
+1. 登录[和风天气 → 设置](https://console.qweather.com/setting)。在「开发者信息」里复制自己的 **API Host**，只取域名，不带路径。使用 JWT 时再记下 **开发者 ID**（以 Q 开头）。
+2. 打开[和风天气 → 项目管理](https://console.qweather.com/project?lang=zh)。有项目就点击项目名称，进入详情页。没有则点「创建项目」，按页面提示取名并保存，再进入这个项目。
+3. 使用 JWT 时，记下 **项目 ID**。等 AstrBot 生成公钥后，再在这个项目内创建凭据。使用 API Key 可以直接创建凭据。
 
 ![设置和项目管理中的字段分别填在哪里](fields.png)
 
@@ -27,12 +27,24 @@
 | JWT 凭据 ID（kid） | 该项目中与当前公钥匹配的 JWT 凭据 | 不填凭据名称、SHA256 或公钥 |
 | API Key | 该项目里 API KEY 类型凭据的密钥值 | 不填凭据 ID，也不填到私钥框 |
 
+<a id="permission"></a>
+## 创建凭据时，哪些 API 要启用？
+
+在项目详情页「凭据」右侧点 **创建凭据**（部分文档称「添加凭据」）。填好名称和认证方式后，找到「选择启用的API」。JWT 还会显示「上传公钥」，API KEY 不需要上传公钥。
+
+- 若保持「启用全部API」，已包含插件需要的两项。
+- 若只给插件需要的权限，点 **指定API** → 点击旁边的 **0个API** 或当前数量 → 勾选 **GeoAPI** 和 **天气预报** → 点 **确认**。回到表单检查显示的数量，再点 **保存**。只点「确认」尚未创建凭据。
+
+![创建凭据表单中的 API 选项示意](permissions.png)
+
+插件先用 GeoAPI 将城市名转为经纬度，再用天气预报接口获取逐小时数据。缺少其中一项，查询都可能失败。使用已有凭据时也请核对权限。
+
 <a id="a"></a>
 ## A · 可视化视图 + JWT（最推荐）
 
 1. 在 AstrBot 的插件列表找到「天气查询 Weather」，打开插件详情里的 **天气服务配置**。看到「生成密钥对」或「使用的密钥」就进对了。若看到一整页配置开关，可以直接走 [B](#b)。
 2. 选 **JWT**，填好专属 API Host。点「生成密钥对」→「复制公钥」。如果已有匹配的密钥，直接选用它。已有凭据时不要随手点「生成新密钥」。
-3. 切到[项目管理](https://console.qweather.com/project?lang=zh)，打开刚才记下项目 ID 的项目。在凭据区域点「添加凭据」，填写一个便于识别的名称，选择 **JSON Web Token**，粘贴完整公钥并保存。复制新凭据的 **ID**。
+3. 切到[项目管理](https://console.qweather.com/project?lang=zh)，打开刚才记下项目 ID 的项目。在凭据区域点「创建凭据」，填写一个便于识别的名称，选择 **JSON Web Token**，在「上传公钥」粘贴完整公钥，按[权限示意](#permission)启用 GeoAPI 和天气预报，点「保存」。复制新凭据的 **ID**。
 4. 切回 AstrBot，按字段名称填入 **开发者 ID、项目 ID、凭据 ID**。点「测试连接」，看到连接成功后在 **10 分钟内**点「保存配置」。仅测试不会保存。若修改了任何字段，请重新测试。
 5. 看到「配置已保存」后，[发送一条测试指令](#check)。
 
@@ -52,7 +64,7 @@
    -----END PUBLIC KEY-----
    ```
 
-3. 打开[项目管理](https://console.qweather.com/project?lang=zh)，进入目标项目 →「添加凭据」→ 填写名称，选 **JSON Web Token** → 粘贴刚才复制的三行 → 保存。记下新凭据 ID 和它所属的项目 ID。
+3. 打开[项目管理](https://console.qweather.com/project?lang=zh)，进入目标项目 →「创建凭据」→ 填写名称，选 **JSON Web Token** → 「上传公钥」粘贴刚才复制的三行 → [启用 GeoAPI 和天气预报](#permission) → 保存。记下新凭据 ID 和它所属的项目 ID。
 4. **重新打开** AstrBot 的原生配置页，填入[设置](https://console.qweather.com/setting)里的开发者 ID、刚才的项目 ID 和凭据 ID。保持私钥字段为空，第二次点 **保存**。插件会复用第一次生成的密钥。
 5. 等插件重新加载完毕，[发送测试指令](#check)。原生配置直接保存，实际查询成功才代表认证通过。
 
@@ -63,14 +75,14 @@
 <a id="c"></a>
 ## C · 可视化视图 + API Key（官方不推荐）
 
-1. 从[设置](https://console.qweather.com/setting)复制 API Host。打开[项目管理](https://console.qweather.com/project?lang=zh) → 选择项目 →「添加凭据」。填写名称，选 **API KEY** 并保存，复制密钥值。已有可用 Key 就直接使用。
+1. 从[设置](https://console.qweather.com/setting)复制 API Host。打开[项目管理](https://console.qweather.com/project?lang=zh) → 选择项目 →「创建凭据」。填写名称，选 **API KEY**，按[权限示意](#permission)启用 GeoAPI 和天气预报并保存，复制密钥值。已有可用 Key 就直接使用。
 2. 打开 AstrBot 插件详情 →「天气服务配置」，切换到 **API Key**。填入 API Host 和密钥值。无需生成密钥对，也不用填三个 ID。
 3. 点「测试连接」。成功后在 10 分钟内点「保存配置」，再[测试查询](#check)。如果页面提示已有 Key，留空表示沿用；更换时输入新值。
 
 <a id="d"></a>
 ## D · 原生配置 + API Key（官方不推荐）
 
-1. 在[设置](https://console.qweather.com/setting)复制 API Host。在[项目管理](https://console.qweather.com/project?lang=zh)打开项目，使用已有 API Key，或点「添加凭据」→ 填写名称，选择 **API KEY** → 保存并复制密钥值。
+1. 在[设置](https://console.qweather.com/setting)复制 API Host。在[项目管理](https://console.qweather.com/project?lang=zh)打开项目，使用已有 API Key，或点「创建凭据」→ 填写名称，选择 **API KEY** → [启用 GeoAPI 和天气预报](#permission) → 保存并复制密钥值。
 2. 打开 AstrBot → 插件 → 天气查询 Weather →「配置」。填入 API Host，身份认证方式选择 **api_key**，再填入 **API Key**。首次配置时所有 JWT 字段留空。
 3. 点「保存」。等待插件重载后[测试查询](#check)。原生配置页无需点击「测试连接」。
 

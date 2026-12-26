@@ -3,7 +3,7 @@
     "type": "string",
     "description": "和风天气专属 API Host（必填）",
     "default": "",
-    "hint": "两种方式都必填。打开 https://console.qweather.com/setting，复制专属 API Host，只填域名，不带路径。首次用 JWT 可先只填这一项并保存。"
+    "hint": "两种方式都必填。打开 https://console.qweather.com/setting，复制专属 API Host，只填域名，不带路径。首次用 JWT 可先只填这一项并保存。创建凭据时需启用 GeoAPI 和天气预报。"
   },
   "auth_mode": {
     "type": "string",
@@ -19,7 +19,7 @@
     "type": "string",
     "description": "JWT 开发者 ID (iss)",
     "default": "",
-    "hint": "和风天气 → 设置 → 开发者 ID（Q 开头）。首次生成公钥时留空。"
+    "hint": "和风天气 → 设置 → 开发者信息 → 开发者 ID（Q 开头）。首次生成公钥时留空。"
   },
   "jwt_project_id": {
     "type": "string",
@@ -43,7 +43,7 @@
     "type": "string",
     "description": "API Key（仅 api_key 模式）",
     "default": "",
-    "hint": "仅 api_key 使用。项目管理 → 选择项目 → 添加凭据 → API KEY。复制密钥值，勿填凭据 ID。和风天气优先推荐 JWT。"
+    "hint": "仅 api_key 使用。项目管理 → 选择项目 → 创建凭据 → API KEY。复制密钥值，勿填凭据 ID。和风天气优先推荐 JWT。"
   },
   "enable_command": {
     "type": "bool",
