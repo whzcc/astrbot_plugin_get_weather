@@ -22,7 +22,7 @@
 </div>
 <label for="host">专属 API Host</label>
 <input id="host" placeholder="xxx.qweatherapi.com" autocomplete="off" spellcheck="false" required>
-<p class="hint">和风天气控制台 → 设置。两种认证方式都需要填写。</p>
+<p class="hint">两种方式都需要。打开和风天气「设置」，只复制域名。使用 JWT 时一并记下开发者 ID。</p><div class="row"><input id="settingsUrl" aria-label="和风天气设置网址" readonly style="flex:1" value="https://console.qweather.com/setting"><button type="button" id="copySettings">复制设置网址</button></div><p class="hint">请在新标签页打开复制的网址，保留本页。</p>
 </section>
 <section id="jwtPanel">
 <h2>1. 准备密钥</h2>
@@ -33,12 +33,12 @@
 <label for="keyChoice">使用的密钥</label><select id="keyChoice"></select>
 <label for="publicKey" style="margin-top:12px">公钥（PEM）</label><textarea id="publicKey" rows="4" readonly spellcheck="false"></textarea>
 <div class="row"><button id="copy" type="button">复制公钥</button></div>
-<label for="consoleUrlJwt" style="margin-top:12px">和风天气控制台（在新标签页打开）</label><div class="row"><input id="consoleUrlJwt" style="flex:1" readonly value="https://console.qweather.com/"><button id="copyConsoleJwt" type="button">复制网址</button></div>
+<label for="consoleUrlJwt" style="margin-top:12px">和风天气项目管理（在新标签页打开）</label><div class="row"><input id="consoleUrlJwt" style="flex:1" readonly value="https://console.qweather.com/project?lang=zh"><button id="copyConsoleJwt" type="button">复制网址</button></div>
 <p class="hint" id="keyHint"></p>
 </div>
 </section>
 <section id="jwtFields">
-<h2>2. 填写 JWT 凭据</h2><p>控制台 → 项目管理 → 添加凭据 → JSON Web Token，粘贴上面生成的公钥。</p>
+<h2>2. 填写 JWT 凭据</h2><p>打开项目管理，选择或创建项目，记下项目 ID。点击「添加凭据」，选择 JSON Web Token，填写名称并粘贴完整公钥。保存后复制凭据 ID，回到这里填入三项。</p>
 <div class="fields">
 <div><label for="developer">开发者 ID</label><input id="developer" placeholder="Q 开头" autocomplete="off" spellcheck="false"><p class="hint">控制台 → 设置</p></div>
 <div><label for="project">项目 ID</label><input id="project" autocomplete="off" spellcheck="false"><p class="hint">控制台 → 项目管理</p></div>
@@ -48,8 +48,8 @@
 <section id="apiPanel" hidden>
 <h2>API Key 凭据</h2><p>控制台 → 项目管理 → 添加凭据 → API KEY。</p>
 <label for="apiKey">API Key</label><input id="apiKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="请输入 API Key">
-<p class="hint" id="apiHint">2027 年 1 月 1 日起，API Key 将受到每日请求量限制。</p>
-<label for="consoleUrlApi">和风天气控制台（在新标签页打开）</label><div class="row"><input id="consoleUrlApi" style="flex:1" readonly value="https://console.qweather.com/"><button id="copyConsoleApi" type="button">复制网址</button></div>
+<p class="hint" id="apiHint">粘贴 API Key 的值，不要填凭据 ID。和风天气优先推荐 JWT，API Key 可能受到每日请求量限制。</p>
+<label for="consoleUrlApi">和风天气项目管理（在新标签页打开）</label><div class="row"><input id="consoleUrlApi" style="flex:1" readonly value="https://console.qweather.com/project?lang=zh"><button id="copyConsoleApi" type="button">复制网址</button></div>
 </section>
 <section>
 <h2>验证并保存</h2><p>测试会请求广州 12 小时天气预报，成功后才能保存；结果有效期为 10 分钟。已有配置在保存前保持不变。</p>
@@ -117,6 +117,7 @@ $("cancelGenerate").onclick=()=>{$("confirmRotate").hidden=true};
 $("confirmGenerate").onclick=()=>generate(true);
 async function copyText(input,label){try{await navigator.clipboard.writeText(input.value);message(label+"已复制。","success")}catch{input.focus();input.select();try{if(document.execCommand("copy")){message(label+"已复制。","success");return}}catch{}message("已选中"+label+"，请按 Ctrl+C（macOS：⌘C）复制。")}}
 $("copy").onclick=()=>copyText($("publicKey"),"公钥");
+$("copySettings").onclick=()=>copyText($("settingsUrl"),"设置网址");
 $("copyConsoleJwt").onclick=()=>copyText($("consoleUrlJwt"),"控制台网址");
 $("copyConsoleApi").onclick=()=>copyText($("consoleUrlApi"),"控制台网址");
 $("keyChoice").onchange=()=>{showKey();$("credential").value=$("keyChoice").value==="active"?(current?.credential||""):"";invalidate()};
